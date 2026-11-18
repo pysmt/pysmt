@@ -39,7 +39,16 @@ def MSATLibLoader(name):
         raise SolverAPINotFound from ex
 
 
-def MSATCreateEnv(name: str, msat_config: Any) -> MSatEnv:
+def _native_root(name: str, environment: Environment | None) -> MSatEnv | None:
+    """Returns the root MSatEnv of a native MathSAT environment, if any."""
+    if name != "mathsat" or environment is None:
+        return None
+    return getattr(environment.formula_manager, "msat_root", None)
+
+
+def MSATCreateEnv(
+    name: str, msat_config: Any, environment: Environment | None = None
+) -> MSatEnv:
     map = {
         "mathsat": {"class": "MSatEnv", "lib": "pysmt.solvers.msat"},
         "optimathsat": {"class": "OptiMSATEnv", "lib": "pysmt.optimization.optimsat"},
@@ -49,6 +58,9 @@ def MSATCreateEnv(name: str, msat_config: Any) -> MSatEnv:
 
     EnvClass = getattr(importlib.import_module(map[name]["lib"]), map[name]["class"])
 
+    root = _native_root(name, environment)
+    if root is not None:
+        return EnvClass(msat_config, sibling=root)
     return EnvClass(msat_config)
 
 
@@ -64,6 +76,9 @@ def MSATCreateConverter(
     }
     if name not in map:
         raise ValueError(name)
+
+    if _native_root(name, environment) is not None:
+        map[name] = {"class": "NativeMSatConverter", "lib": "pysmt.native.msat"}
 
     ConvClass = getattr(importlib.import_module(map[name]["lib"]), map[name]["class"])
 
