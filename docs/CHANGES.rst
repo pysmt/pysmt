@@ -37,6 +37,14 @@ Change Log
 
 * pySMT no longer depends on setuptools (#867).
 
+* The SMT-LIB printers raise ``PysmtValueError`` for symbol names that
+  contain ``|``, ``\`` or non-printable characters, instead of producing
+  invalid escaped output. ``SmtLibSolver`` renames such symbols
+  transparently. The SMT-LIB parser no longer accepts ``\`` inside
+  quoted symbols. ``pysmt.utils.quote`` has been replaced by
+  ``pysmt.utils.smtlib_quote`` and by a quote function used only by the
+  HR printer, which no longer escapes (#885).
+
 **General**:
 
 * Packaging moved from ``setup.py`` to ``pyproject.toml`` with hatchling;

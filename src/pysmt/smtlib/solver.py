@@ -23,10 +23,12 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     UnknownSolverAnswerError,
 )
+from pysmt.fnode import FNode
 from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.script import SmtLibCommand
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.solver import Solver, SolverOptions
+from pysmt.utils import is_smtlib_symbol, smtlib_quote
 
 
 class SmtLibOptions(SolverOptions):
@@ -87,6 +89,11 @@ class SmtLibSolver(
         self.args = args
         self.declared_vars = [set()]
         self.declared_sorts = [set()]
+        # Unquoted solver-side names; never shrinks so names are never reused
+        self.solver_names: dict[FNode, str] = {}
+        self.taken_names: set[str] = set()
+        self.renamed: dict[str, FNode] = {}
+        self.renamed_count = 0
         self.solver = Popen(args, stdout=PIPE, stderr=PIPE, stdin=PIPE, bufsize=-1)
         # Give time to the process to start-up
         time.sleep(0.01)
@@ -108,10 +115,30 @@ class SmtLibSolver(
         if self.options.debug_interaction:
             print(msg % format_args)
 
+    def _symbol_name(self, symbol):
+        """Returns the quoted name used for symbol in the solver, renaming
+        symbols whose name is not valid SMT-LIB or is already taken."""
+        name = self.solver_names.get(symbol)
+        if name is None:
+            name = symbol.symbol_name()
+            if not is_smtlib_symbol(name) or name in self.taken_names:
+                symbols = self.environment.formula_manager.symbols
+                while True:
+                    name = f"pysmt_renamed_{self.renamed_count}"
+                    self.renamed_count += 1
+                    if name not in self.taken_names and name not in symbols:
+                        break
+                self.renamed[name] = symbol
+            self.solver_names[symbol] = name
+            self.taken_names.add(name)
+        return smtlib_quote(name)
+
     def _send_command(self, cmd):
         """Sends a command to the STDIN pipe."""
-        self._debug("Sending: %s", cmd.serialize_to_string())
-        cmd.serialize(self.solver_stdin, daggify=True)
+        self._debug(
+            "Sending: %s", cmd.serialize_to_string(symbol_name=self._symbol_name)
+        )
+        cmd.serialize(self.solver_stdin, daggify=True, symbol_name=self._symbol_name)
         self.solver_stdin.write("\n")
         self.solver_stdin.flush()
 
@@ -128,7 +155,7 @@ class SmtLibSolver(
 
     def _get_value_answer(self):
         """Reads and parses an assignment from the STDOUT pipe"""
-        lst = self.parser.get_assignment_list(self.solver_stdout)
+        lst = self.parser.get_assignment_list(self.solver_stdout, symbols=self.renamed)
         self._debug("Read: %s", lst)
         return lst
 

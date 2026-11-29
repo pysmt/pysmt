@@ -21,6 +21,7 @@ from collections.abc import Iterator, Sequence
 from typing import TypeVar, cast
 
 import pysmt
+from pysmt.exceptions import PysmtValueError
 
 
 def all_assignments(
@@ -87,12 +88,33 @@ _simple_symbol_prog = re.compile(
 _keywords = {"Int", "Real", "Bool"}
 
 
-def quote(name: str, style: str = "|") -> str:
-    if name in _keywords or _simple_symbol_prog.match(name) is None:
-        name = name.replace("\\", "\\\\").replace(f"{style}", f"\\{style}")
-        return f"{style}{name}{style}"
-    else:
+# SMT-LIB 2.6 quoted-symbol content: whitespace and printable chars except | and \
+_quoted_symbol_prog = re.compile(r"[\t\n\r\x20-\x5b\x5d-\x7b\x7d-\x7e\x80-\U0010ffff]*")
+
+
+def is_simple_symbol(name: str) -> bool:
+    # fullmatch, since $ also matches before a trailing newline
+    return name not in _keywords and _simple_symbol_prog.fullmatch(name) is not None
+
+
+def is_smtlib_symbol(name: str) -> bool:
+    """True if name can be written as an SMT-LIB 2.6 symbol."""
+    return _quoted_symbol_prog.fullmatch(name) is not None
+
+
+def smtlib_quote(name: str) -> str:
+    """Returns name as an SMT-LIB symbol, adding |...| only when needed.
+
+    Raises PysmtValueError if name cannot be represented in SMT-LIB.
+    """
+    if is_simple_symbol(name):
         return name
+    if not is_smtlib_symbol(name):
+        raise PysmtValueError(
+            f"Symbol name {name!r} cannot be represented in SMT-LIB: "
+            "quoted symbols cannot contain '|', '\\' or non-printable characters"
+        )
+    return f"|{name}|"
 
 
 # utility function to narrow a type from Optional[T] to [T] without having to assert it is not None

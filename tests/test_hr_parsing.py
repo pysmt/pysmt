@@ -89,6 +89,11 @@ class TestHRParser(TestCase):
                 except NoSolverAvailableError:
                     pass
 
+    def test_quoted_symbol_roundtrip(self):
+        for name in ["a b", "a\\b", "a|b"]:
+            x = Symbol(name, REAL)
+            self.assertEqual(parse(x.serialize()), x)
+
     def test_substring(self):
         p = HRParser()
         s = Symbol("Intake_Pressure", REAL)

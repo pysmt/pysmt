@@ -24,7 +24,7 @@ from pysmt.exceptions import (
     SolverRedefinitionError,
     UnknownSolverAnswerError,
 )
-from pysmt.logics import QF_BOOL, QF_LRA, QF_UFBV, QF_UFLIA, QF_UFLIRA, QF_UFLRA
+from pysmt.logics import LIA, QF_BOOL, QF_LRA, QF_UFBV, QF_UFLIA, QF_UFLIRA, QF_UFLRA
 from pysmt.shortcuts import (
     GT,
     LE,
@@ -32,6 +32,7 @@ from pysmt.shortcuts import (
     TRUE,
     And,
     Equals,
+    ForAll,
     Function,
     FunctionType,
     Implies,
@@ -177,15 +178,53 @@ class TestGenericWrapper(TestCase):
                     # The solver does not support the specified logic
                     continue
                 except UnknownSolverAnswerError:
-                    if name == "z3.solver.sh":
-                        # z3 rejects the \| escape that pySMT prints for '|' in a symbol
-                        symbols = f.get_free_variables()
-                        self.assertTrue(any("|" in s.symbol_name() for s in symbols), f)
-                        continue
                     # MathSAT does not deal with UF with boolean args.
                     # This is handled via the native API, but not via the
                     # SMT-LIB Wrapper
                     self.assertTrue(name == "mathsat.solver.sh", name)
+
+    def _check_renamed_symbols_kept_apart(self, user_first):
+        for n in self.all_solvers:
+            with Solver(name=n, logic=QF_UFLIA) as s:
+                if user_first:
+                    user = Symbol("pysmt_renamed_0", INT)
+                    s.add_assertion(Equals(user, Int(1)))
+                    bad = Symbol("a|b", INT)
+                    s.add_assertion(Equals(bad, Int(2)))
+                else:
+                    bad = Symbol("a|b", INT)
+                    s.add_assertion(Equals(bad, Int(2)))
+                    # a|b already took pysmt_renamed_0, so the user symbol is renamed
+                    user = Symbol("pysmt_renamed_0", INT)
+                    s.add_assertion(Equals(user, Int(1)))
+                self.assertTrue(s.solve())
+                self.assertEqual(s.get_value(bad), Int(2))
+                self.assertEqual(s.get_value(user), Int(1))
+                model = s.get_model()
+                self.assertEqual(model.get_value(bad), Int(2))
+                self.assertEqual(model.get_value(user), Int(1))
+
+    @skipIf(len(ALL_WRAPPERS) == 0, "No wrapper available")
+    def test_renamed_symbol_declared_first(self):
+        self._check_renamed_symbols_kept_apart(user_first=False)
+
+    @skipIf(len(ALL_WRAPPERS) == 0, "No wrapper available")
+    def test_renamed_symbol_declared_last(self):
+        self._check_renamed_symbols_kept_apart(user_first=True)
+
+    @skipIf("z3.solver.sh" not in dict(ALL_WRAPPERS), "z3 wrapper not available")
+    def test_renamed_quantifier_binder(self):
+        self.env.factory.add_generic_solver(
+            "z3_lia", [dict(ALL_WRAPPERS)["z3.solver.sh"]], [LIA]
+        )
+        x = Symbol("x", INT)
+        y = Symbol("x|y", INT)
+        f = ForAll([y], GT(Plus(y, Int(1)), y))
+        with Solver(name="z3_lia", logic=LIA) as s:
+            s.add_assertion(And(f, Equals(x, Int(3))))
+            self.assertTrue(s.solve())
+            self.assertEqual(s.get_value(x), Int(3))
+        self.assertFalse(is_sat(Not(f), solver_name="z3_lia"))
 
     def test_redefinition(self):
         env = get_env()
