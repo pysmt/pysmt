@@ -15,8 +15,11 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+import re
 from io import StringIO
 
+import pysmt.smtlib.commands as smtcmd
+from pysmt.exceptions import PysmtValueError
 from pysmt.printers import smart_serialize
 from pysmt.shortcuts import (
     LE,
@@ -45,7 +48,9 @@ from pysmt.shortcuts import (
 )
 from pysmt.smtlib.annotations import Annotations
 from pysmt.smtlib.printers import SmtDagPrinter, SmtPrinter
+from pysmt.smtlib.script import SmtLibCommand
 from pysmt.typing import INT, REAL, FunctionType
+from pysmt.utils import smtlib_quote
 from tests import TestCase, main
 from tests.examples import get_str_example_formulae
 
@@ -275,6 +280,50 @@ class TestPrinting(TestCase):
         self.assertEqual(
             dag_buf.getvalue(),
             "(let ((.def_0 (not x.next))) (let ((.def_1 (= (! x :next x.next :init true) .def_0))) (! .def_1 :trans true)))",
+        )
+
+    def test_smtlib_quote(self):
+        self.assertEqual(smtlib_quote("x"), "x")
+        self.assertEqual(smtlib_quote("a b"), "|a b|")
+        self.assertEqual(smtlib_quote("a\n"), "|a\n|")
+        self.assertEqual(smtlib_quote("Int"), "|Int|")
+        self.assertEqual(smtlib_quote(""), "||")
+        self.assertEqual(smtlib_quote("a\tb\nc\rd"), "|a\tb\nc\rd|")
+        self.assertEqual(smtlib_quote("\u00e8"), "|\u00e8|")
+        for name in ["a|b", "a\\b", "a\x00b", "a\x7fb"]:
+            with self.assertRaisesRegex(PysmtValueError, re.escape(repr(name))):
+                smtlib_quote(name)
+
+    def test_smtlib_invalid_symbol_name(self):
+        x = Symbol("a|b", INT)
+        f = Equals(x, Int(0))
+        for daggify in [True, False]:
+            with self.assertRaises(PysmtValueError):
+                f.to_smtlib(daggify=daggify)
+            with self.assertRaises(PysmtValueError):
+                SmtLibCommand(smtcmd.DECLARE_FUN, [x]).serialize_to_string(daggify)
+            with self.assertRaises(PysmtValueError):
+                ForAll([x], LE(x, x)).to_smtlib(daggify=daggify)
+
+    def test_smtlib_symbol_name_hook(self):
+        x = Symbol("x", INT)
+        g = Symbol("g", FunctionType(INT, [INT]))
+        f = ForAll([x], Equals(Function(g, [x]), Symbol("y", INT)))
+
+        def hook(s):
+            return "n_" + s.symbol_name()
+
+        buf = StringIO()
+        SmtPrinter(buf, symbol_name=hook).printer(f)
+        self.assertEqual(buf.getvalue(), "(forall ((n_x Int)) (= (n_g n_x) n_y))")
+        buf = StringIO()
+        SmtDagPrinter(buf, symbol_name=hook).printer(f)
+        self.assertNotIn(" x", buf.getvalue())
+        self.assertNotIn(" y", buf.getvalue())
+        self.assertIn("(n_g n_x)", buf.getvalue())
+        cmd = SmtLibCommand(smtcmd.DECLARE_FUN, [g])
+        self.assertEqual(
+            cmd.serialize_to_string(symbol_name=hook), "(declare-fun n_g (Int) Int)"
         )
 
 

@@ -15,7 +15,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from pysmt.exceptions import NoSolverAvailableError
+from pysmt.exceptions import NoSolverAvailableError, PysmtSyntaxError
 from pysmt.logics import QF_BV, QF_UFLIRA
 from pysmt.shortcuts import (
     GT,
@@ -37,7 +37,7 @@ from pysmt.shortcuts import (
 )
 from pysmt.typing import INT, REAL, BVType
 from tests import TestCase, main, skipIfSolverNotAvailable
-from tests.examples import get_example_formulae
+from tests.examples import get_example_formulae, has_invalid_smtlib_name
 
 
 class TestBasic(TestCase):
@@ -82,6 +82,11 @@ class TestBasic(TestCase):
                     s = Solver(name=solver_name, logic=logic)
                     term = s.converter.convert(formula)
                     if solver_name == "z3":
+                        if via_smtlib and has_invalid_smtlib_name(formula):
+                            # z3 escapes | and \ in quoted symbols, which the parser rejects
+                            with self.assertRaises(PysmtSyntaxError):
+                                s.converter.back_via_smtlib(term)
+                            continue
                         if via_smtlib:
                             res = s.converter.back_via_smtlib(term)
                         else:

@@ -24,9 +24,14 @@ import pysmt
 import pysmt.operators as op
 from pysmt.constants import is_pysmt_fraction, is_pysmt_integer
 from pysmt.fnode import FNode
-from pysmt.utils import quote
+from pysmt.utils import is_simple_symbol
 from pysmt.walkers import TreeWalker
 from pysmt.walkers.generic import handles
+
+
+def _hr_quote(name: str) -> str:
+    # No escaping: the HR parser reads '...' verbatim, so names with ' do not round-trip
+    return name if is_simple_symbol(name) else f"'{name}'"
 
 
 class HRPrinter(TreeWalker):
@@ -85,7 +90,7 @@ class HRPrinter(TreeWalker):
         self.write(")")
 
     def walk_symbol(self, formula: FNode):
-        self.write(quote(formula.symbol_name(), style="'"))
+        self.write(_hr_quote(formula.symbol_name()))
 
     def walk_function(self, formula: FNode) -> Iterator[FNode]:
         yield formula.function_name()

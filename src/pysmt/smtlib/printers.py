@@ -22,7 +22,7 @@ from typing import TextIO
 import pysmt.operators as op
 from pysmt.fnode import FNode
 from pysmt.smtlib.annotations import Annotations
-from pysmt.utils import quote
+from pysmt.utils import smtlib_quote
 from pysmt.walkers import DagWalker, TreeWalker, handles
 
 
@@ -61,13 +61,24 @@ def write_annotations_dag(f: Callable) -> Callable:
     return resf
 
 
+def default_symbol_name(symbol: FNode) -> str:
+    return smtlib_quote(symbol.symbol_name())
+
+
 class SmtPrinter(TreeWalker):
-    def __init__(self, stream: TextIO, annotations=None, env=None):
+    def __init__(
+        self,
+        stream: TextIO,
+        annotations=None,
+        env=None,
+        symbol_name: Callable[[FNode], str] | None = None,
+    ):
         TreeWalker.__init__(self, env=env)
         self.stream = stream
         self.write = self.stream.write
         self.mgr = self.env.formula_manager
         self.annotations = annotations
+        self.symbol_name = symbol_name or default_symbol_name
 
     def printer(self, f):
         self.walk(f)
@@ -206,10 +217,10 @@ class SmtPrinter(TreeWalker):
 
     @write_annotations
     def walk_symbol(self, formula):
-        self.write(quote(formula.symbol_name()))
+        self.write(self.symbol_name(formula))
 
     def walk_function(self, formula):
-        return self.walk_nary(formula, quote(formula.function_name().symbol_name()))
+        return self.walk_nary(formula, self.symbol_name(formula.function_name()))
 
     @write_annotations
     def walk_int_constant(self, formula):
@@ -416,6 +427,7 @@ class SmtDagPrinter(DagWalker):
         template: str = ".def_%d",
         annotations: Annotations | None = None,
         env=None,
+        symbol_name: Callable[[FNode], str] | None = None,
     ):
         DagWalker.__init__(self, env=env, invalidate_memoization=True)
         self.stream = stream
@@ -426,6 +438,7 @@ class SmtDagPrinter(DagWalker):
         self.names: set[str] | None = None
         self.mgr = self.env.formula_manager
         self.annotations = annotations
+        self.symbol_name = symbol_name or default_symbol_name
 
     def _push_with_children_to_stack(self, formula: FNode, **kwargs):
         """Add children to the stack."""
@@ -445,9 +458,7 @@ class SmtDagPrinter(DagWalker):
     def printer(self, f: FNode):
         self.openings = 0
         self.name_seed = 0
-        self.names = {
-            quote(x.symbol_name()) for x in self.env.fvo.get_free_variables(f)
-        }
+        self.names = {self.symbol_name(x) for x in self.env.fvo.get_free_variables(f)}
 
         key = self.walk(f)
         self.write(key)
@@ -596,12 +607,10 @@ class SmtDagPrinter(DagWalker):
 
     @write_annotations_dag
     def walk_symbol(self, formula, **kwargs):
-        return quote(formula.symbol_name())
+        return self.symbol_name(formula)
 
     def walk_function(self, formula: FNode, args: list[str], **kwargs) -> str:
-        return self.walk_nary(
-            formula, args, quote(formula.function_name().symbol_name())
-        )
+        return self.walk_nary(formula, args, self.symbol_name(formula.function_name()))
 
     @write_annotations_dag
     def walk_int_constant(self, formula, **kwargs):
@@ -664,11 +673,13 @@ class SmtDagPrinter(DagWalker):
 
         for s in formula.quantifier_vars():
             self.write("(")
-            self.write(quote(s.symbol_name()))
+            self.write(self.symbol_name(s))
             self.write(f" {s.symbol_type().as_smtlib(False)})")
         self.write(") ")
 
-        subprinter = SmtDagPrinter(self.stream, env=self.env)
+        subprinter = SmtDagPrinter(
+            self.stream, env=self.env, symbol_name=self.symbol_name
+        )
         subprinter.printer(formula.arg(0))
 
         self.write(")))")

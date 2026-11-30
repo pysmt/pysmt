@@ -21,6 +21,7 @@ from typing import Optional
 import pysmt.logics
 from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
+from pysmt.fnode import FNode
 from pysmt.shortcuts import (
     BV,
     BVSGE,
@@ -112,6 +113,7 @@ from pysmt.typing import (
     BVType,
     FunctionType,
 )
+from pysmt.utils import is_smtlib_symbol
 
 Example = namedtuple("Example", ["hr", "expr", "is_valid", "is_sat", "logic"])
 
@@ -1174,3 +1176,22 @@ def get_str_example_formulae(
     """Returns a triple from each Example."""
     for hr, expr, _is_valid, _is_sat, logic in get_full_example_formulae(environment):
         yield (hr, expr, logic)
+
+
+def has_invalid_smtlib_name(formula: FNode) -> bool:
+    """True if a free, bound or function symbol in formula cannot be printed in SMT-LIB."""
+    todo = [formula]
+    seen = set()
+    while todo:
+        f = todo.pop()
+        if f in seen:
+            continue
+        seen.add(f)
+        todo.extend(f.args())
+        if f.is_quantifier():
+            todo.extend(f.quantifier_vars())
+        if f.is_function_application():
+            todo.append(f.function_name())
+        if f.is_symbol() and not is_smtlib_symbol(f.symbol_name()):
+            return True
+    return False

@@ -20,7 +20,7 @@ from io import StringIO
 from tempfile import mkstemp
 
 import pysmt.logics as logics
-from pysmt.exceptions import PysmtSyntaxError
+from pysmt.exceptions import PysmtSyntaxError, PysmtValueError
 from pysmt.shortcuts import (
     GE,
     LT,
@@ -46,7 +46,7 @@ from pysmt.smtlib.parser import SmtLibParser, Tokenizer
 from pysmt.smtlib.script import smtlibscript_from_formula
 from pysmt.typing import BV8, INT, REAL
 from tests import TestCase, main, skipIfNoSolverForLogic
-from tests.examples import get_example_formulae
+from tests.examples import get_example_formulae, has_invalid_smtlib_name
 
 
 class TestSMTParseExamples(TestCase):
@@ -59,6 +59,10 @@ class TestSMTParseExamples(TestCase):
                 continue
             buf = StringIO()
             script_out = smtlibscript_from_formula(f_out)
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    script_out.serialize(outstream=buf)
+                continue
             script_out.serialize(outstream=buf)
 
             buf.seek(0)
@@ -82,6 +86,10 @@ class TestSMTParseExamples(TestCase):
                 continue
             buf_out = StringIO()
             script_out = smtlibscript_from_formula(f_out)
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    script_out.serialize(outstream=buf_out)
+                continue
             script_out.serialize(outstream=buf_out)
 
             buf_in = StringIO(buf_out.getvalue())
@@ -100,6 +108,10 @@ class TestSMTParseExamples(TestCase):
                 continue
             buf_out = StringIO()
             script_out = smtlibscript_from_formula(f_out)
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    script_out.serialize(outstream=buf_out, daggify=True)
+                continue
             script_out.serialize(outstream=buf_out, daggify=True)
             buf_in = StringIO(buf_out.getvalue())
             parser = SmtLibParser()
@@ -117,6 +129,10 @@ class TestSMTParseExamples(TestCase):
                 continue
             buf_out = StringIO()
             script_out = smtlibscript_from_formula(f_out)
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    script_out.serialize(outstream=buf_out, daggify=True)
+                continue
             script_out.serialize(outstream=buf_out, daggify=True)
             buf_in = StringIO(buf_out.getvalue())
             parser = SmtLibParser()
@@ -143,6 +159,10 @@ class TestSMTParseExamples(TestCase):
         for f_out, _, _, logic in fs:
             buf_out = StringIO()
             script_out = smtlibscript_from_formula(f_out)
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    script_out.serialize(outstream=buf_out)
+                continue
             script_out.serialize(outstream=buf_out)
             buf_in = StringIO(buf_out.getvalue())
             parser = SmtLibParser()
@@ -162,6 +182,10 @@ class TestSMTParseExamples(TestCase):
         fdi, tmp_fname = mkstemp()
         os.close(fdi)  # Close initial file descriptor
         for f_out, _, _, _ in fs:
+            if has_invalid_smtlib_name(f_out):
+                with self.assertRaises(PysmtValueError):
+                    write_smtlib(f_out, tmp_fname)
+                continue
             write_smtlib(f_out, tmp_fname)
             # with open(tmp_fname) as fin:
             #     print(fin.read())
@@ -180,6 +204,19 @@ class TestSMTParseExamples(TestCase):
         parser = SmtLibParser()
         with self.assertRaises(PysmtSyntaxError):
             parser.get_script(StringIO(txt))
+
+    def test_backslash_in_quoted_symbol(self):
+        for name in ["|a\\|b|", "|a\\b|"]:
+            txt = f"(declare-fun {name} () Bool)"
+            with self.assertRaisesRegex(PysmtSyntaxError, "not allowed in quoted"):
+                SmtLibParser().get_script(StringIO(txt))
+
+    def test_define_fun_quoted_parameter(self):
+        txt = "(define-fun f ((|a b| Int)) Bool (> |a b| 0))"
+        cmd = next(iter(SmtLibParser().get_script(StringIO(txt))))
+        out = cmd.serialize_to_string(daggify=False)
+        self.assertEqual(out, "(define-fun f ((|__a b0| Int)) Bool (< 0 |__a b0|))")
+        SmtLibParser().get_script(StringIO(out))
 
     def test_parse_consume(self):
         smt_script = """

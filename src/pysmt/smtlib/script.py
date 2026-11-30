@@ -18,7 +18,7 @@
 
 import warnings
 from collections import defaultdict, namedtuple
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from io import StringIO, TextIOWrapper
 from typing import Any, Optional, TextIO
 
@@ -45,10 +45,11 @@ from pysmt.optimization.goal import (
 from pysmt.optimization.optimizer import Optimizer
 from pysmt.oracles import get_logic
 from pysmt.smtlib.annotations import Annotations
-from pysmt.smtlib.printers import SmtDagPrinter, SmtPrinter, quote
+from pysmt.smtlib.printers import SmtDagPrinter, SmtPrinter
 from pysmt.solvers.smtlib import SmtLibSolver
 from pysmt.solvers.solver import Model
 from pysmt.typing import _TypeDecl
+from pysmt.utils import smtlib_quote
 
 PrinterType = SmtPrinter | SmtDagPrinter
 
@@ -75,6 +76,7 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
         printer: PrinterType | None = None,
         daggify: bool = True,
         env=None,
+        symbol_name: Callable[[FNode], str] | None = None,
     ):
         """Serializes the SmtLibCommand into outstream using the given printer.
 
@@ -84,15 +86,17 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
         be created. If true a daggified formula is produced, otherwise
         a tree printing is done.
 
+        symbol_name maps each symbol to the name printed for it; when a
+        printer is given, the printer's symbol_name is used instead.
         """
 
         if (outstream is None) and (printer is not None):
             outstream = printer.stream
         elif (outstream is not None) and (printer is None):
             if daggify:
-                printer = SmtDagPrinter(outstream, env=env)
+                printer = SmtDagPrinter(outstream, env=env, symbol_name=symbol_name)
             else:
-                printer = SmtPrinter(outstream, env=env)
+                printer = SmtPrinter(outstream, env=env, symbol_name=symbol_name)
         else:
             assert (outstream is not None and printer is not None) or (
                 outstream is None and printer is None
@@ -103,7 +107,9 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
             outstream.write(f"({self.name} {self.args[0]} {self.args[1]})")
 
         elif self.name == smtcmd.SET_INFO:
-            outstream.write(f"({self.name} {self.args[0]} {quote(self.args[1])})")
+            outstream.write(
+                f"({self.name} {self.args[0]} {smtlib_quote(self.args[1])})"
+            )
 
         elif self.name == smtcmd.ASSERT:
             outstream.write(f"({self.name} ")
@@ -181,21 +187,22 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
         elif self.name in [smtcmd.DECLARE_FUN, smtcmd.DECLARE_CONST]:
             symbol = self.args[0]
             type_str = symbol.symbol_type().as_smtlib()
-            outstream.write(f"({self.name} {quote(symbol.symbol_name())} {type_str})")
+            outstream.write(f"({self.name} {printer.symbol_name(symbol)} {type_str})")
 
         elif self.name == smtcmd.DEFINE_FUN:
             name = self.args[0]
             params_list = self.args[1]
             params = " ".join(
                 [
-                    f"({v} {v.symbol_type().as_smtlib(funstyle=False)})"
+                    f"({printer.symbol_name(v)} {v.symbol_type().as_smtlib(funstyle=False)})"
                     for v in params_list
                 ]
             )
             rtype = self.args[2]
             expr = self.args[3]
             outstream.write(
-                f"({self.name} {name} ({params}) {rtype.as_smtlib(funstyle=False)} "
+                f"({self.name} {smtlib_quote(name)} ({params}) "
+                f"{rtype.as_smtlib(funstyle=False)} "
             )
             printer.printer(expr)
             outstream.write(")")
@@ -224,9 +231,14 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
         else:
             raise UnknownSmtLibCommandError(self.name)
 
-    def serialize_to_string(self, daggify: bool = True, env=None) -> str:
+    def serialize_to_string(
+        self,
+        daggify: bool = True,
+        env=None,
+        symbol_name: Callable[[FNode], str] | None = None,
+    ) -> str:
         buf = StringIO()
-        self.serialize(buf, daggify=daggify, env=env)
+        self.serialize(buf, daggify=daggify, env=env, symbol_name=symbol_name)
         return buf.getvalue()
 
 

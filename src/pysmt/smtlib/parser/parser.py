@@ -252,15 +252,11 @@ class Tokenizer:
                             ls = []
                             c = next(reader)
                             while c and c != "|":
-                                if c == "\\":  # This is a single '\'
-                                    c = next(reader)
-                                    if c != "|" and c != "\\":
-                                        # Only \| and \\ are supported escapings
-                                        raise PysmtSyntaxError(
-                                            "Unknown escaping in quoted symbol: "
-                                            f"'\\{c}'",
-                                            self.pos_info,
-                                        )
+                                if c == "\\":
+                                    raise PysmtSyntaxError(
+                                        "'\\' is not allowed in quoted symbols",
+                                        self.pos_info,
+                                    )
                                 ls.append(c)
                                 c = next(reader)
                             if not c:
@@ -1312,26 +1308,34 @@ class SmtLibParser:
         """Helper function for dealing with function calls"""
         return self.env.formula_manager.Function(v, args)
 
-    def get_assignment_list(self, script):
+    def get_assignment_list(self, script, symbols: Mapping[str, FNode] | None = None):
         """
         Parse an assignment list produced by get-model and get-value
         commands in SmtLib
+
+        symbols maps extra names to symbols, taking precedence over the
+        symbols of the environment.
         """
-        symbols = self.env.formula_manager.symbols
-        self.cache.update(symbols)
-        tokens = Tokenizer(script, interactive=self.interactive)
-        res = []
-        self.consume_opening(tokens, "<main>")
-        current = tokens.consume()
-        while current != ")":
-            if current != "(":
-                raise PysmtSyntaxError("'(' expected", tokens.pos_info)
-            vname = self.get_expression(tokens)
-            expr = self.get_expression(tokens)
-            self.consume_closing(tokens, current)
-            res.append((vname, expr))
+        env_symbols = self.env.formula_manager.symbols
+        extra_symbols = symbols or {}
+        self.cache.update(env_symbols)
+        self.cache.update(extra_symbols)
+        try:
+            tokens = Tokenizer(script, interactive=self.interactive)
+            res = []
+            self.consume_opening(tokens, "<main>")
             current = tokens.consume()
-        self.cache.unbind_all(symbols)
+            while current != ")":
+                if current != "(":
+                    raise PysmtSyntaxError("'(' expected", tokens.pos_info)
+                vname = self.get_expression(tokens)
+                expr = self.get_expression(tokens)
+                self.consume_closing(tokens, current)
+                res.append((vname, expr))
+                current = tokens.consume()
+        finally:
+            self.cache.unbind_all(extra_symbols)
+            self.cache.unbind_all(env_symbols)
         return res
 
     def get_command(self, tokens: Tokenizer) -> Iterator[SmtLibCommand]:
