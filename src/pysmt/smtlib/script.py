@@ -216,11 +216,14 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
             params = " ".join(x.as_smtlib(funstyle=False) for x in params_list)
             rtype = self.args[2]
             outstream.write(
-                f"({self.name} {name} ({params}) {rtype.as_smtlib(funstyle=False)})"
+                f"({self.name} {smtlib_quote(name)} ({params}) "
+                f"{rtype.as_smtlib(funstyle=False)})"
             )
         elif self.name == smtcmd.DECLARE_SORT:
             type_decl = self.args[0]
-            outstream.write(f"({self.name} {type_decl.name} {type_decl.arity})")
+            outstream.write(
+                f"({self.name} {smtlib_quote(type_decl.name)} {type_decl.arity})"
+            )
 
         elif self.name in smtcmd.ALL_COMMANDS:
             raise NotImplementedError(

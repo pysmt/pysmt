@@ -16,6 +16,9 @@
 #   limitations under the License.
 #
 
+from io import StringIO
+
+import pysmt.smtlib.commands as smtcmd
 from pysmt.exceptions import PysmtTypeError, PysmtValueError
 from pysmt.shortcuts import (
     BV,
@@ -26,7 +29,10 @@ from pysmt.shortcuts import (
     FreshSymbol,
     Function,
     Select,
+    Symbol,
 )
+from pysmt.smtlib.parser import SmtLibParser
+from pysmt.smtlib.script import SmtLibCommand
 from pysmt.typing import (
     BOOL,
     INT,
@@ -196,6 +202,38 @@ class TestSorts(TestCase):
 
         with self.assertRaises(PysmtValueError):
             FunctionType(REAL, (BV,))
+
+    def test_invalid_sort_names(self):
+        for name in ["a|b", "a\\b", "a\x00b"]:
+            with self.assertRaises(PysmtValueError):
+                Type(name)
+            with self.assertRaises(PysmtValueError):
+                Type(name, 1)
+            with self.assertRaises(PysmtValueError):
+                PartialType(name, lambda: INT)
+
+    def test_quoted_sort_names(self):
+        S = Type("my sort", 1)
+        T = Type("T")
+        ST = self.env.type_manager.get_type_instance(S, T)
+        x = Symbol("x", ST)
+        cmds = [
+            (SmtLibCommand(smtcmd.DECLARE_SORT, [S]), "(declare-sort |my sort| 1)"),
+            (SmtLibCommand(smtcmd.DECLARE_SORT, [T.decl]), "(declare-sort T 0)"),
+            (
+                SmtLibCommand(smtcmd.DECLARE_FUN, [x]),
+                "(declare-fun x () (|my sort| T))",
+            ),
+            (
+                SmtLibCommand(smtcmd.DEFINE_SORT, ["my int", [], INT]),
+                "(define-sort |my int| () Int)",
+            ),
+        ]
+        for cmd, expected in cmds:
+            self.assertEqual(cmd.serialize_to_string(), expected)
+        txt = "".join(expected for _, expected in cmds[:3])
+        script = SmtLibParser().get_script(StringIO(txt))
+        self.assertEqual(script.commands[2].args[0].symbol_type(), ST)
 
 
 if __name__ == "__main__":

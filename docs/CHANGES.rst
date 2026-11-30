@@ -56,6 +56,12 @@ The following changes affect users upgrading from 0.10:
   ``pysmt.utils.smtlib_quote`` and by a quote function used only by the
   HR printer, which no longer escapes (#885).
 
+* Custom sort names (``Type`` and ``PartialType``) that cannot be
+  written as SMT-LIB 2.6 symbols (containing ``|``, ``\`` or
+  non-printable characters) raise ``PysmtValueError`` when the sort is
+  created. Valid sort names are quoted with ``|...|`` when needed in
+  SMT-LIB output (#899).
+
 **General**:
 
 * Packaging moved from ``setup.py`` to ``pyproject.toml`` with hatchling;

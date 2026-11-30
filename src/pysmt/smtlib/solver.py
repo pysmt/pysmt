@@ -198,10 +198,11 @@ class SmtLibSolver(
         # This is needed because Z3 (and possibly other solvers) incorrectly
         # recognize N * M * x as a non-linear term
         formula = self.environment.simplifier.simplify(formula)
-        sorts = self.to.get_types(formula, custom_only=True)
-        for s in sorts:
-            if all(s not in ds for ds in self.declared_sorts):
-                self._declare_sort(s)
+        # Declare the sort declarations, since parametric sorts are instantiated
+        decls = {s.decl for s in self.to.get_types(formula, custom_only=True)}
+        for d in decls:
+            if all(d not in ds for ds in self.declared_sorts):
+                self._declare_sort(d)
         deps = self.environment.fvo.get_free_variables(formula)
         for d in deps:
             if all(d not in dv for dv in self.declared_vars):

@@ -42,7 +42,7 @@ from typing import (
 
 import pysmt
 from pysmt.exceptions import PysmtModeError, PysmtValueError
-from pysmt.utils import assert_not_none
+from pysmt.utils import assert_not_none, is_smtlib_symbol, smtlib_quote
 
 
 class PySMTType:
@@ -129,15 +129,16 @@ class PySMTType:
         return self.name
 
     def as_smtlib(self, funstyle: bool = True) -> str:
-        name = self.name
+        name = assert_not_none(self.basename)
+        if self.custom_type:
+            name = smtlib_quote(name)
         if self.args:
-            assert self.basename is not None
             args = " ".join([arg.as_smtlib(funstyle=False) for arg in self.args])
-            name = "(" + self.basename + " " + args + ")"
+            name = f"({name} {args})"
         if funstyle:
             return f"() {name}"
         else:
-            return assert_not_none(name)
+            return name
 
     def __str__(self) -> str:
         return assert_not_none(self.name)
@@ -366,6 +367,14 @@ class _TypeDecl:
 # EOC _TypeDecl
 
 
+def _check_sort_name(name: str):
+    if not is_smtlib_symbol(name):
+        raise PysmtValueError(
+            f"Sort name {name!r} cannot be represented in SMT-LIB: "
+            "sort names cannot contain '|', '\\' or non-printable characters"
+        )
+
+
 class PartialType:
     """PartialType allows to delay the definition of a Type.
 
@@ -373,6 +382,7 @@ class PartialType:
     """
 
     def __init__(self, name: str, definition: Callable[..., PySMTType]):
+        _check_sort_name(name)
         self.name = name
         self.definition = definition
 
@@ -511,6 +521,7 @@ class TypeManager:
                     f"Type {name} previously declared with arity  {td.arity}."
                 )
         except KeyError:
+            _check_sort_name(name)
             td = _TypeDecl(name, arity)
             td.set_custom_type_flag()
             self._custom_types_decl[name] = td

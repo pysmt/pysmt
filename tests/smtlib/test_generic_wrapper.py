@@ -164,6 +164,22 @@ class TestGenericWrapper(TestCase):
                 res = s.solve()
                 self.assertTrue(res)
 
+    @skipIf("z3.solver.sh" not in dict(ALL_WRAPPERS), "z3 wrapper not available")
+    def test_quoted_custom_types(self):
+        A = Type("my sort", 0)
+        L = Type("my list", 1)
+        LA = self.env.type_manager.get_type_instance(L, A)
+        LI = self.env.type_manager.get_type_instance(L, INT)
+        a, b = Symbol("a", A), Symbol("b", A)
+        la1, la2 = Symbol("la1", LA), Symbol("la2", LA)
+        li1, li2 = Symbol("li1", LI), Symbol("li2", LI)
+        f = And(Equals(a, b), Equals(la1, la2), Equals(li1, li2))
+        with Solver(name="z3.solver.sh", logic=QF_UFLIA) as s:
+            s.add_assertion(f)
+            self.assertTrue(s.solve())
+            # one declare-sort per declaration, not per instance
+            self.assertEqual(s.declared_sorts[-1], {A.decl, L})
+
     @skipIf(len(ALL_WRAPPERS) == 0, "No wrapper available")
     def test_examples(self):
         for name in self.all_solvers:
