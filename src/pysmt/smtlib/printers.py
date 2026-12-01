@@ -138,7 +138,9 @@ class SmtPrinter(TreeWalker):
         return self.walk_nary(formula, "to_int")
 
     def walk_div(self, formula):
-        return self.walk_nary(formula, "/")
+        # op.DIV is 'div' on Ints and '/' on Reals
+        is_int = self.env.stc.get_type(formula).is_int_type()
+        return self.walk_nary(formula, "div" if is_int else "/")
 
     def walk_pow(self, formula):
         return self.walk_nary(formula, "pow")
@@ -527,7 +529,9 @@ class SmtDagPrinter(DagWalker):
         return self.walk_nary(formula, args, "to_int")
 
     def walk_div(self, formula: FNode, args: list[str]) -> str:
-        return self.walk_nary(formula, args, "/")
+        # op.DIV is 'div' on Ints and '/' on Reals
+        is_int = self.env.stc.get_type(formula).is_int_type()
+        return self.walk_nary(formula, args, "div" if is_int else "/")
 
     def walk_pow(self, formula: FNode, args: list[str]) -> str:
         return self.walk_nary(formula, args, "pow")
