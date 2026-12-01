@@ -26,6 +26,7 @@ from pysmt.shortcuts import (
     LT,
     And,
     Bool,
+    Div,
     Equals,
     ExactlyOne,
     Exists,
@@ -47,8 +48,9 @@ from pysmt.shortcuts import (
     ToReal,
 )
 from pysmt.smtlib.annotations import Annotations
+from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.printers import SmtDagPrinter, SmtPrinter
-from pysmt.smtlib.script import SmtLibCommand
+from pysmt.smtlib.script import SmtLibCommand, smtlibscript_from_formula
 from pysmt.typing import INT, REAL, FunctionType
 from pysmt.utils import smtlib_quote
 from tests import TestCase, main
@@ -150,6 +152,19 @@ class TestPrinting(TestCase):
 
         self.assertEqual(i1.to_smtlib(daggify=False), "4")
         self.assertEqual(i2.to_smtlib(daggify=False), "(- 4)")
+
+    def test_div(self):
+        a, b = Symbol("a", INT), Symbol("b", INT)
+        x, y = Symbol("x", REAL), Symbol("y", REAL)
+        for daggify in (True, False):
+            self.assertIn("(div a b)", Div(a, b).to_smtlib(daggify=daggify))
+            self.assertIn("(/ x y)", Div(x, y).to_smtlib(daggify=daggify))
+
+        f = Equals(Div(a, b), Int(3))
+        out = StringIO()
+        smtlibscript_from_formula(f).serialize(out, daggify=False)
+        script = SmtLibParser().get_script(StringIO(out.getvalue()))
+        self.assertEqual(script.get_last_formula(), f)
 
     def test_function(self):
         f1_type = FunctionType(REAL, [REAL, REAL])

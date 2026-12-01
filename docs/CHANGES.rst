@@ -174,6 +174,11 @@ The following changes affect users upgrading from 0.10:
 * Setting ``use_infix_notation`` to ``false`` in a configuration file
   now disables infix notation. It used to enable it (#873).
 
+* The SMT-LIB printers write integer division (``Div`` over ``Int``
+  arguments) as ``div`` instead of ``/``, which is defined only on
+  Reals. The output used to be ill-sorted and rejected by other
+  SMT-LIB tools (#838).
+
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
 
