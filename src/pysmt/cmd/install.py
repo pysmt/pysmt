@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import argparse
 import os
 import subprocess
@@ -37,7 +39,7 @@ BuildSolver = namedtuple(
     "BuildSolver", ["name", "InstallerClass", "version", "extra_params"]
 )
 
-SOLVERS = [
+SOLVERS: list[PipSolver | BuildSolver] = [
     BuildSolver("msat", MSatInstaller, "5.6.20", {}),
     PipSolver("cvc5", "cvc5", ["cvc5==1.4.2"]),
     PipSolver("z3", "z3-solver", ["z3-solver==5.4.1.0"]),

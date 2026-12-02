@@ -15,18 +15,23 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterator
-from fractions import Fraction
-from io import StringIO
-from typing import Any, Optional, cast
+from __future__ import annotations
 
-import pysmt
+from io import StringIO
+from typing import TYPE_CHECKING, Any, cast
+
 import pysmt.operators as op
 from pysmt.constants import is_pysmt_fraction, is_pysmt_integer
-from pysmt.fnode import FNode
 from pysmt.utils import is_simple_symbol
 from pysmt.walkers import TreeWalker
 from pysmt.walkers.generic import handles
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 def _hr_quote(name: str) -> str:
@@ -40,9 +45,7 @@ class HRPrinter(TreeWalker):
     E.g., Implies(And(Symbol(x), Symbol(y)), Symbol(z))  ~>   '(x * y) -> z'
     """
 
-    def __init__(
-        self, stream: StringIO, env: Optional["pysmt.environment.Environment"] = None
-    ):
+    def __init__(self, stream: StringIO, env: Environment | None = None):
         TreeWalker.__init__(self, env=env)
         self.stream = stream
         self.write = self.stream.write
@@ -106,7 +109,7 @@ class HRPrinter(TreeWalker):
             type(formula.constant_value())
         )
         # TODO: Remove this once issue 113 in gmpy2 is solved
-        v = cast(Fraction, formula.constant_value())
+        v = cast("Fraction", formula.constant_value())
         n, d = v.numerator, v.denominator
         if d == 1:
             self.write(f"{n}.0")
@@ -129,7 +132,7 @@ class HRPrinter(TreeWalker):
         # This is the simplest SMT-LIB way of printing the value of a BV
         # self.write("(_ bv%d %d)" % (formula.bv_width(),
         #                             formula.constant_value()))
-        self.write(f"{cast(int, formula.constant_value())}_{formula.bv_width()}")
+        self.write(f"{cast('int', formula.constant_value())}_{formula.bv_width()}")
 
     def walk_algebraic_constant(self, formula):
         self.write(str(formula.constant_value()))
@@ -405,7 +408,7 @@ class HRSerializer:
 
     PrinterClass = HRPrinter
 
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: Environment | None = None):
         self.environment = environment
 
     def serialize(

@@ -15,13 +15,15 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import os.path as path
 from itertools import chain
+from typing import TYPE_CHECKING, Any
 
-from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError
 from pysmt.logics import QF_LIA, QF_LRA
-from pysmt.optimization.goal import MaximizationGoal
+from pysmt.optimization.goal import Goal, MaximizationGoal
 from pysmt.shortcuts import (
     BOOL,
     GE,
@@ -42,6 +44,9 @@ from pysmt.shortcuts import (
     get_env,
 )
 from tests.optimization_utils import OMTTestCase, OptimizationTypes
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
 
 test_folder = path.dirname(path.abspath(__file__))
 omt_smt2_files_folder = path.join(test_folder, "smtlib", "omt")
@@ -95,11 +100,11 @@ def qf_lia_two_variables_multi_obj_example():
     maximize_x = MaximizationGoal(x)
     maximize_y = MaximizationGoal(y)
 
-    goals_dict = {}
+    goals_dict: dict[tuple[tuple[Goal, ...], OptimizationTypes], list[Any]] = {}
 
     # lexicographic
     goals = (maximize_x, maximize_y)
-    goal_values = [int_3, Int(1)]
+    goal_values: list[Any] = [int_3, Int(1)]
     goals_dict[(goals, OptimizationTypes.LEXICOGRAPHIC)] = goal_values
 
     # pareto
@@ -156,11 +161,11 @@ def qf_lia_2_int_2_bools_multiple_objective():
     maximize_x = MaximizationGoal(x)
     maximize_y = MaximizationGoal(y)
 
-    goals_dict = {}
+    goals_dict: dict[tuple[tuple[Goal, ...], OptimizationTypes], list[Any]] = {}
 
     # lexicographic
     goals = (maximize_x, maximize_y)
-    goal_values = [int_3, Int(1)]
+    goal_values: list[Any] = [int_3, Int(1)]
     goals_dict[(goals, OptimizationTypes.LEXICOGRAPHIC)] = goal_values
 
     # pareto

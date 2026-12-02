@@ -20,9 +20,14 @@ the SMTLIB and provides methods to compare and search for particular
 logics.
 """
 
-from collections.abc import Iterable
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from pysmt.exceptions import NoLogicAvailableError, UndefinedLogicError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 
 class Theory:
@@ -57,13 +62,13 @@ class Theory:
         self.strings = strings or False
         assert not arrays_const or arrays, "Cannot set arrays_const w/o arrays"
 
-    def set_lira(self, value: bool = True) -> "Theory":
+    def set_lira(self, value: bool = True) -> Theory:
         res = self.copy()
         res.integer_arithmetic = value
         res.real_arithmetic = value
         return res
 
-    def set_linear(self, value: bool = True) -> "Theory":
+    def set_linear(self, value: bool = True) -> Theory:
         res = self.copy()
         res.linear = value
         return res
@@ -73,7 +78,7 @@ class Theory:
         res.strings = value
         return res
 
-    def set_difference_logic(self, value: bool = True) -> "Theory":
+    def set_difference_logic(self, value: bool = True) -> Theory:
         res = self.copy()
         if res.integer_arithmetic:
             res.integer_difference = value
@@ -94,7 +99,7 @@ class Theory:
         res.arrays_const = value
         return res
 
-    def copy(self) -> "Theory":
+    def copy(self) -> Theory:
         new_theory = Theory(
             arrays=self.arrays,
             arrays_const=self.arrays_const,
@@ -111,7 +116,7 @@ class Theory:
         )
         return new_theory
 
-    def combine(self, other: "Theory") -> "Theory":
+    def combine(self, other: Theory) -> Theory:
         if self.integer_arithmetic and other.integer_arithmetic:
             integer_difference = self.integer_difference and other.integer_difference
         elif self.integer_arithmetic and not other.integer_arithmetic:
@@ -168,7 +173,7 @@ class Theory:
     def __ne__(self, other):
         return not (self == other)
 
-    def __le__(self, other: "Theory") -> bool:
+    def __le__(self, other: Theory) -> bool:
         # Each branch below is a separate case of the order on one feature.
         if self.integer_difference == other.integer_difference:  # noqa: SIM114
             le_integer_difference = True

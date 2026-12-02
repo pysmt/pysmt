@@ -70,6 +70,9 @@ arguments lists all the recipes:
 * ``just lint``: check linting and formatting with ruff
 * ``just format``: format the code and apply the automatic lint fixes
 * ``just typecheck``: run mypy
+* ``just verifytypes``: check that the type completeness of the public
+  API, as reported by ``pyright --verifytypes``, is not under the floor
+  set in ``ci/verifytypes.py``
 * ``just precommit``: run all the pre-commit hooks on the whole repository
 * ``just build``: build the sdist and the wheel into ``dist/``
 * ``just docs``: build the HTML documentation into ``docs/_build/html``
@@ -135,9 +138,16 @@ formatting, with a line length of 88 columns. The enabled rule families
 are pycodestyle (``E``, ``W``), Pyflakes (``F``), isort (``I``),
 pyupgrade (``UP``), flake8-bugbear (``B``), flake8-comprehensions
 (``C4``), flake8-pie (``PIE``), Perflint (``PERF``), flake8-simplify
-(``SIM``) and the Ruff-specific rules (``RUF``). The rules and the
-exceptions are configured in ``pyproject.toml``. ``just format`` fixes
-most issues, and ``just lint`` checks what the CI checks.
+(``SIM``), flake8-type-checking (``TC``) and the Ruff-specific rules
+(``RUF``), plus two single rules: ``PGH003`` rejects ``# type: ignore``
+comments without an error code, and ``TID251`` rejects imports of
+``typing_extensions``, which is not a runtime dependency and may only be
+imported under ``if TYPE_CHECKING:`` (with ``# noqa: TID251``). Every
+module of the package and of the tests starts with ``from __future__
+import annotations``, and the imports needed only by annotations go
+under ``if TYPE_CHECKING:``. The rules and the exceptions are configured
+in ``pyproject.toml``. ``just format`` fixes most issues, and ``just
+lint`` checks what the CI checks.
 
 The pre-commit hooks run the linter, the type checker and a few file
 checks before each commit. They need Python 3.11 or later, since
@@ -167,10 +177,14 @@ Tests in pySMT are developed using python's built-in testing framework
 Extra arguments are passed to pytest. Tests that take more than 10
 seconds should be marked with ``@pytest.mark.slow``.
 
+``tests/typing/`` contains ``assert_type`` checks of the public API.
+mypy checks them as part of ``just typecheck``, and pytest does not
+collect them.
+
 Finally, tests are run across a wide range of solvers, versions of
 python and operating systems using GitHub Actions. The workflow
-``.github/workflows/ci-pr.yml`` runs on every PR: it runs ``just lint``
-and ``just typecheck``, then a matrix of jobs defined by the reusable
+``.github/workflows/ci-pr.yml`` runs on every PR: it runs ``just lint``,
+``just typecheck`` and ``just verifytypes``, then a matrix of jobs defined by the reusable
 workflow ``.github/workflows/test.yml``. Each job runs ``just
 install-solver NAME`` and ``just test-all``. The matrix covers every
 solver on Linux with Python 3.14, Python 3.10 to 3.13 without solvers,

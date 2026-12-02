@@ -15,16 +15,15 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Callable, Iterable
-from fractions import Fraction as pyFraction
-from typing import Any, cast
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, cast
 from warnings import warn
 
 import pysmt.operators as op
 from pysmt import typing as types
 from pysmt.constants import Fraction, is_pysmt_fraction, is_pysmt_integer
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     ConvertExpressionError,
     InternalSolverError,
@@ -33,7 +32,6 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
 )
 from pysmt.fnode import FNode
-from pysmt.formula import FormulaManager
 from pysmt.logics import LIA, LRA, PYSMT_QF_LOGICS, QF_BV, QF_UFLIA, QF_UFLRA, Logic
 from pysmt.oracles import get_logic
 from pysmt.solvers.dynmsat import MSATCreateConverter, MSATCreateEnv, MSATLibLoader
@@ -47,10 +45,17 @@ from pysmt.solvers.solver import (
     SolverOptions,
     UnsatCoreSolver,
 )
-from pysmt.typing import PySMTType
 from pysmt.walkers import DagWalker
 from pysmt.walkers.generic import handles
 from pysmt.walkers.identitydag import IdentityDagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Sequence
+    from fractions import Fraction as pyFraction
+
+    from pysmt.environment import Environment
+    from pysmt.formula import FormulaManager
+    from pysmt.typing import PySMTType
 
 
 class MSatEnv:
@@ -118,7 +123,7 @@ class MathSAT5Model(Model):
             self.environment.stc.get_type(formula).is_real_type()
             and val.is_int_constant()
         ):
-            val = self.environment.formula_manager.Real(val.constant_value())
+            val = self.environment.formula_manager.Real(val.int_constant_value())
         return val
 
     def iterator_over(self, language):
@@ -142,7 +147,7 @@ class MathSAT5Model(Model):
                     self.environment.stc.get_type(pt).is_real_type()
                     and pv.is_int_constant()
                 ):
-                    pv = self.environment.formula_manager.Real(pv.constant_value())
+                    pv = self.environment.formula_manager.Real(pv.int_constant_value())
                 yield (pt, pv)
 
         self._msat_lib.msat_destroy_model_iterator(it)
@@ -168,7 +173,7 @@ class MathSATOptions(SolverOptions):
         if check != 0:
             raise PysmtValueError(f"Error setting the option '{name}={value}'")
 
-    def __call__(self, solver: "MathSAT5Solver"):
+    def __call__(self, solver: MathSAT5Solver):
         if self.generate_models:
             self._set_option(solver.msat_config, "model_generation", "true")
 
@@ -193,6 +198,7 @@ class MathSATOptions(SolverOptions):
 
 class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
     __lib_name__ = "mathsat"
+    converter: MSatConverter
 
     # NOTE on nonlinear arithmetic (QF_NRA/QF_NIA, and OptiMathSAT, which
     # inherits this LOGICS set).
@@ -293,7 +299,7 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
         return None
 
     @clear_pending_pop
-    def _solve(self, assumptions: list[FNode] | None = None) -> bool:
+    def _solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         res = None
         bool_ass = []
         other_ass = []
@@ -431,10 +437,8 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
     def print_model(self, name_filter=None):
         if name_filter is not None:
             raise NotImplementedError
-        for v in self.converter.symbol_to_decl:
-            var = self.mgr.Symbol(v)
-            assert var is not None
-            print("%s = %s", (v, self.get_value(var)))
+        for var in self.converter.symbol_to_decl:
+            print("%s = %s", (var, self.get_value(var)))
 
     def get_value(self, item: FNode) -> FNode:
         self._assert_no_function_type(item)
@@ -443,7 +447,7 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
         tval = self._msat_lib.msat_get_model_value(self.msat_env(), titem)
         val = self.converter.back(tval)
         if self.environment.stc.get_type(item).is_real_type() and val.is_int_constant():
-            val = self.mgr.Real(cast(int, val.constant_value()))
+            val = self.mgr.Real(cast("int", val.constant_value()))
         return val
 
     def get_model(self) -> MathSAT5Model:
@@ -591,7 +595,7 @@ class MSatConverter(Converter, DagWalker):
 
         return
 
-    def _get_bool_uf_rewriter(self, environment: Environment) -> "MSatBoolUFRewriter":
+    def _get_bool_uf_rewriter(self, environment: Environment) -> MSatBoolUFRewriter:
         return MSatBoolUFRewriter(environment=environment)
 
     def back(self, expr: Any) -> FNode:
@@ -653,11 +657,13 @@ class MSatConverter(Converter, DagWalker):
     def _sig_bv_sext(self, term, args):
         _, amount = self._msat_lib.msat_term_is_bv_sext(self.msat_env(), term)
         t = self.env.stc.get_type(args[0])
+        assert types.is_bv_type(t)
         return self.tm.FunctionType(self.tm.BVType(amount + t.width), [t])
 
     def _sig_bv_zext(self, term, args):
         _, amount = self._msat_lib.msat_term_is_bv_zext(self.msat_env(), term)
         t = self.env.stc.get_type(args[0])
+        assert types.is_bv_type(t)
         return self.tm.FunctionType(self.tm.BVType(amount + t.width), [t])
 
     def _sig_bv_extract(self, term, args):
@@ -668,10 +674,12 @@ class MSatConverter(Converter, DagWalker):
     def _sig_bv_concat(self, term, args):
         t1 = self.env.stc.get_type(args[0])
         t2 = self.env.stc.get_type(args[1])
+        assert types.is_bv_type(t1) and types.is_bv_type(t2)
         return self.tm.FunctionType(self.tm.BVType(t1.width + t2.width), [t1, t2])
 
     def _sig_array_read(self, term, args):
         t1 = self.env.stc.get_type(args[0])
+        assert types.is_array_type(t1)
         t = t1.elem_type
         return self.tm.FunctionType(t, [t1, t1.index_type])
 
@@ -857,7 +865,7 @@ class MSatConverter(Converter, DagWalker):
                 for i, a in enumerate(args):
                     assert a is not None
                     t = self.env.stc.get_type(a)
-                    if t != cast(types._FunctionType, signature).param_types[i]:
+                    if t != cast("types._FunctionType", signature).param_types[i]:
                         a = mgr.ToReal(a)
                     new_args.append(a)
                 res = self._back_single_term(current, mgr, new_args)
@@ -889,19 +897,19 @@ class MSatConverter(Converter, DagWalker):
             )
         return res
 
-    def walk_and(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_and(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         res = self._msat_lib.msat_make_true(self.msat_env())
         for a in args:
             res = self._msat_lib.msat_make_and(self.msat_env(), res, a)
         return res
 
-    def walk_or(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_or(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         res = self._msat_lib.msat_make_false(self.msat_env())
         for a in args:
             res = self._msat_lib.msat_make_or(self.msat_env(), res, a)
         return res
 
-    def walk_not(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_not(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_not(self.msat_env(), args[0])
 
     def walk_symbol(self, formula: FNode, **kwargs) -> Any:
@@ -910,14 +918,14 @@ class MSatConverter(Converter, DagWalker):
         decl = self.symbol_to_decl[formula]
         return self._msat_lib.msat_make_constant(self.msat_env(), decl)
 
-    def walk_le(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_le(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_leq(self.msat_env(), args[0], args[1])
 
-    def walk_lt(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_lt(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         leq = self._msat_lib.msat_make_leq(self.msat_env(), args[1], args[0])
         return self._msat_lib.msat_make_not(self.msat_env(), leq)
 
-    def walk_ite(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_ite(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         i = args[0]
         t = args[1]
         e = args[2]
@@ -934,7 +942,7 @@ class MSatConverter(Converter, DagWalker):
 
     def walk_real_constant(self, formula: FNode, **kwargs) -> Any:
         assert is_pysmt_fraction(formula.constant_value())
-        frac = cast(pyFraction, formula.constant_value())
+        frac = cast("pyFraction", formula.constant_value())
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
         return self._msat_lib.msat_make_number(self.msat_env(), rep)
@@ -963,22 +971,22 @@ class MSatConverter(Converter, DagWalker):
         width = formula.bv_width()
         return self._msat_lib.msat_make_bv_number(self.msat_env(), rep, width, 10)
 
-    def walk_bv_ult(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_ult(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_ult(self.msat_env(), args[0], args[1])
 
-    def walk_bv_ule(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_ule(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_uleq(self.msat_env(), args[0], args[1])
 
-    def walk_bv_slt(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_slt(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_slt(self.msat_env(), args[0], args[1])
 
-    def walk_bv_sle(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_sle(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_sleq(self.msat_env(), args[0], args[1])
 
-    def walk_bv_concat(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_concat(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_concat(self.msat_env(), args[0], args[1])
 
-    def walk_bv_extract(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_extract(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_extract(
             self.msat_env(),
             formula.bv_extract_end(),
@@ -986,107 +994,107 @@ class MSatConverter(Converter, DagWalker):
             args[0],
         )
 
-    def walk_bv_or(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_or(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_or(self.msat_env(), args[0], args[1])
 
-    def walk_bv_not(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_not(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_not(self.msat_env(), args[0])
 
-    def walk_bv_and(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_and(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_and(self.msat_env(), args[0], args[1])
 
-    def walk_bv_xor(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_xor(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_xor(self.msat_env(), args[0], args[1])
 
-    def walk_bv_add(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_add(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_plus(self.msat_env(), args[0], args[1])
 
-    def walk_bv_sub(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_sub(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_minus(self.msat_env(), args[0], args[1])
 
-    def walk_bv_neg(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_neg(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_neg(self.msat_env(), args[0])
 
-    def walk_bv_mul(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_mul(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_times(self.msat_env(), args[0], args[1])
 
-    def walk_bv_udiv(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_udiv(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_udiv(self.msat_env(), args[0], args[1])
 
-    def walk_bv_urem(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_urem(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_urem(self.msat_env(), args[0], args[1])
 
-    def walk_bv_lshl(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_lshl(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_lshl(self.msat_env(), args[0], args[1])
 
-    def walk_bv_lshr(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_lshr(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_lshr(self.msat_env(), args[0], args[1])
 
-    def walk_bv_rol(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_rol(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_rol(
             self.msat_env(), formula.bv_rotation_step(), args[0]
         )
 
-    def walk_bv_ror(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_ror(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_ror(
             self.msat_env(), formula.bv_rotation_step(), args[0]
         )
 
-    def walk_bv_zext(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_zext(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_zext(
             self.msat_env(), formula.bv_extend_step(), args[0]
         )
 
-    def walk_bv_sext(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_sext(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_sext(
             self.msat_env(), formula.bv_extend_step(), args[0]
         )
 
-    def walk_bv_comp(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_comp(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_comp(self.msat_env(), args[0], args[1])
 
-    def walk_bv_sdiv(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_sdiv(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_sdiv(self.msat_env(), args[0], args[1])
 
-    def walk_bv_srem(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_srem(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_srem(self.msat_env(), args[0], args[1])
 
-    def walk_bv_ashr(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_ashr(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_bv_ashr(self.msat_env(), args[0], args[1])
 
-    def walk_plus(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_plus(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         res = self._msat_lib.msat_make_number(self.msat_env(), "0")
         for a in args:
             res = self._msat_lib.msat_make_plus(self.msat_env(), res, a)
         return res
 
-    def walk_minus(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_minus(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         n_one = self._msat_lib.msat_make_number(self.msat_env(), "-1")
         n_s2 = self._msat_lib.msat_make_times(self.msat_env(), n_one, args[1])
         return self._msat_lib.msat_make_plus(self.msat_env(), args[0], n_s2)
 
-    def walk_equals(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_equals(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_equal(self.msat_env(), args[0], args[1])
 
-    def walk_iff(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_iff(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_iff(self.msat_env(), args[0], args[1])
 
-    def walk_implies(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_implies(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         neg = self.walk_not(self.mgr.Not(formula.arg(0)), [args[0]])
         return self._msat_lib.msat_make_or(self.msat_env(), neg, args[1])
 
-    def walk_times(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_times(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         res = args[0]
         for x in args[1:]:
             res = self._msat_lib.msat_make_times(self.msat_env(), res, x)
         return res
 
-    def walk_pow(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_pow(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         # MathSAT rejects exponents it cannot handle by returning an error
         # term, which convert() turns into an InternalSolverError.
         return self._msat_lib.msat_make_pow(self.msat_env(), args[0], args[1])
 
-    def walk_div(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_div(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         num, den = args
         if self.env.stc.get_type(formula).is_real_type():
             return self._msat_lib.msat_make_divide(self.msat_env(), num, den)
@@ -1110,32 +1118,32 @@ class MSatConverter(Converter, DagWalker):
         )
         return self._msat_lib.msat_make_term_ite(self.msat_env(), cond, div, n_div)
 
-    def walk_function(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_function(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         name = formula.function_name()
         if name not in self.symbol_to_decl:
             self.declare_variable(name)
         decl = self.symbol_to_decl[name]
         return self._msat_lib.msat_make_uf(self.msat_env(), decl, args)
 
-    def walk_toreal(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_toreal(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         # In mathsat toreal is implicit
         return args[0]
 
-    def walk_toint(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_toint(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_floor(self.msat_env(), args[0])
 
-    def walk_bv_tonatural(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_bv_tonatural(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_int_from_ubv(self.msat_env(), args[0])
 
-    def walk_array_select(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_array_select(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_array_read(self.msat_env(), args[0], args[1])
 
-    def walk_array_store(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_array_store(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         return self._msat_lib.msat_make_array_write(
             self.msat_env(), args[0], args[1], args[2]
         )
 
-    def walk_array_value(self, formula: FNode, args: list[Any], **kwargs) -> Any:
+    def walk_array_value(self, formula: FNode, args: Sequence[Any], **kwargs) -> Any:
         arr_type = self.env.stc.get_type(formula)
         rval = self._msat_lib.msat_make_array_const(
             self.msat_env(), self._type_to_msat(arr_type), args[0]
@@ -1157,9 +1165,10 @@ class MSatConverter(Converter, DagWalker):
             return self.intType
         elif tp.is_function_type():
             stps = [
-                self._type_to_msat(x) for x in cast(types._FunctionType, tp).param_types
+                self._type_to_msat(x)
+                for x in cast("types._FunctionType", tp).param_types
             ]
-            rtp = self._type_to_msat(cast(types._FunctionType, tp).return_type)
+            rtp = self._type_to_msat(cast("types._FunctionType", tp).return_type)
             msat_type = self._msat_lib.msat_get_function_type(
                 self.msat_env(), stps, rtp
             )
@@ -1168,8 +1177,8 @@ class MSatConverter(Converter, DagWalker):
                 raise InternalSolverError(msat_msg)
             return msat_type
         elif tp.is_array_type():
-            i = self._type_to_msat(cast(types._ArrayType, tp).index_type)
-            e = self._type_to_msat(cast(types._ArrayType, tp).elem_type)
+            i = self._type_to_msat(cast("types._ArrayType", tp).index_type)
+            e = self._type_to_msat(cast("types._ArrayType", tp).elem_type)
             msat_type = self._msat_lib.msat_get_array_type(self.msat_env(), i, e)
             if self._msat_lib.MSAT_ERROR_TYPE(msat_type):
                 msat_msg = self._msat_lib.msat_last_error_message(self.msat_env())
@@ -1177,7 +1186,7 @@ class MSatConverter(Converter, DagWalker):
             return msat_type
         elif tp.is_bv_type():
             return self._msat_lib.msat_get_bv_type(
-                self.msat_env(), cast(types._BVType, tp).width
+                self.msat_env(), cast("types._BVType", tp).width
             )
         elif tp.is_custom_type():
             return self._msat_lib.msat_get_simple_type(self.msat_env(), str(tp))
@@ -1446,7 +1455,7 @@ class MSatBoolUFRewriter(IdentityDagWalker):
         self.mgr = self.env.formula_manager
         self.tm = self.env.type_manager
 
-    def walk_function(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_function(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         # Separate arguments
         bool_args = []
         other_args = []
@@ -1462,7 +1471,7 @@ class MSatBoolUFRewriter(IdentityDagWalker):
 
         # Build new function type
         rtype = cast(
-            types._FunctionType, formula.function_name().symbol_type()
+            "types._FunctionType", formula.function_name().symbol_type()
         ).return_type
         ptype = [self.get_type(a) for a in other_args]
         if len(ptype) == 0:

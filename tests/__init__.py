@@ -15,13 +15,19 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import unittest
-from collections.abc import Callable
 from functools import wraps
+from typing import TYPE_CHECKING, Any
 
 from pysmt.environment import get_env, reset_env
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 skipIf = unittest.skipIf
 
@@ -39,15 +45,12 @@ class TestCase(unittest.TestCase):
     def tearDown(self):
         pass
 
-    if "assertRaisesRegex" not in dir(unittest.TestCase):
-        assertRaisesRegex = unittest.TestCase.assertRaisesRegexp  # type: ignore[attr-defined]
-
     def assertValid(
         self,
         formula: FNode,
-        msg: str | tuple[FNode, FNode] | FNode | None = None,
-        solver_name: None = None,
-        logic: Logic | None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is VALID."""
         self.assertTrue(
@@ -60,9 +63,9 @@ class TestCase(unittest.TestCase):
     def assertSat(
         self,
         formula: FNode,
-        msg: None = None,
-        solver_name: None = None,
-        logic: None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is SAT."""
         self.assertTrue(
@@ -75,9 +78,9 @@ class TestCase(unittest.TestCase):
     def assertUnsat(
         self,
         formula: FNode,
-        msg: None = None,
-        solver_name: None = None,
-        logic: None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is UNSAT."""
         self.assertTrue(

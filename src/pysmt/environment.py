@@ -21,7 +21,9 @@ singleton objects that are used throughout the system, such as the
 FormulaManager, Simplifier, HRSerializer, SimpleTypeChecker.
 """
 
-from collections.abc import Callable
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
 
 import pysmt.formula
 import pysmt.oracles
@@ -30,6 +32,26 @@ import pysmt.simplifier
 import pysmt.substituter
 import pysmt.type_checker
 import pysmt.typing
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from types import TracebackType
+
+    from pysmt.factory import Factory
+    from pysmt.formula import FormulaManager
+    from pysmt.oracles import (
+        AtomsOracle,
+        FreeVarsOracle,
+        QuantifierOracle,
+        SizeOracle,
+        TheoryOracle,
+        TypesOracle,
+    )
+    from pysmt.printers import HRSerializer
+    from pysmt.simplifier import Simplifier
+    from pysmt.substituter import Substituter
+    from pysmt.type_checker import SimpleTypeChecker
+    from pysmt.typing import TypeManager
 
 
 class Environment:
@@ -56,7 +78,7 @@ class Environment:
     AtomsOracleClass = pysmt.oracles.AtomsOracle
     TypesOracleClass = pysmt.oracles.TypesOracle
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._stc = self.TypeCheckerClass(self)
         self._formula_manager = self.FormulaManagerClass(self)
         # NOTE: Both Simplifier and Substituter keep an internal copy
@@ -72,7 +94,7 @@ class Environment:
         self._typeso = self.TypesOracleClass(self)
         self._type_manager = self.TypeManagerClass(self)
 
-        self._factory = None
+        self._factory: Factory | None = None
         # Configurations
         self.enable_infix_notation = False
         self.enable_div_by_0 = True
@@ -91,64 +113,66 @@ class Environment:
         # keyed by (nodetype, walker_class). Kept local to this
         # environment so registrations never leak across environments.
         # See: add_dynamic_walker_function
-        self.dwf: dict[tuple[int, type], Callable] = {}
+        self.dwf: dict[tuple[int, type], Callable[..., Any]] = {}
 
     @property
-    def formula_manager(self) -> pysmt.formula.FormulaManager:
+    def formula_manager(self) -> FormulaManager:
         return self._formula_manager
 
     @property
-    def type_manager(self) -> pysmt.typing.TypeManager:
+    def type_manager(self) -> TypeManager:
         return self._type_manager
 
     @property
-    def simplifier(self) -> pysmt.simplifier.Simplifier:
+    def simplifier(self) -> Simplifier:
         return self._simplifier
 
     @property
-    def serializer(self) -> pysmt.printers.HRSerializer:
+    def serializer(self) -> HRSerializer:
         return self._serializer
 
     @property
-    def substituter(self) -> pysmt.substituter.Substituter:
+    def substituter(self) -> Substituter:
         return self._substituter
 
     @property
-    def stc(self) -> pysmt.type_checker.SimpleTypeChecker:
+    def stc(self) -> SimpleTypeChecker:
         """Get the Simple Type Checker"""
         return self._stc
 
     @property
-    def qfo(self) -> pysmt.oracles.QuantifierOracle:
+    def qfo(self) -> QuantifierOracle:
         """Get the Quantifier Oracle"""
         return self._qfo
 
     @property
-    def ao(self) -> pysmt.oracles.AtomsOracle:
+    def ao(self) -> AtomsOracle:
         """Get the Atoms Oracle"""
         return self._ao
 
     @property
-    def theoryo(self) -> pysmt.oracles.TheoryOracle:
+    def theoryo(self) -> TheoryOracle:
         """Get the Theory Oracle"""
         return self._theoryo
 
     @property
-    def typeso(self) -> pysmt.oracles.TypesOracle:
+    def typeso(self) -> TypesOracle:
         """Get the Types Oracle"""
         return self._typeso
 
     @property
-    def fvo(self) -> pysmt.oracles.FreeVarsOracle:
+    def fvo(self) -> FreeVarsOracle:
         """Get the FreeVars Oracle"""
         return self._fvo
 
     @property
-    def sizeo(self) -> pysmt.oracles.SizeOracle:
+    def sizeo(self) -> SizeOracle:
         """Get the Size Oracle"""
         return self._sizeo
 
-    def add_dynamic_walker_function(self, nodetype, walker, function):
+    def add_dynamic_walker_function(
+        self, nodetype: int, walker: type, function: Callable[..., Any]
+    ) -> None:
         """Dynamically bind the given function to the walker for the nodetype.
 
         This function enables the extension of walkers for new
@@ -163,7 +187,9 @@ class Environment:
         assert key not in self.dwf, "Dynamic Walker Redefinition!"
         self.dwf[key] = function
 
-    def get_dynamic_walker_function(self, nodetype, walker_class):
+    def get_dynamic_walker_function(
+        self, nodetype: int, walker_class: type
+    ) -> Callable[..., Any] | None:
         """Return the handler registered for (nodetype, walker_class), or None.
 
         Used by :py:meth:`pysmt.walkers.generic.Walker.super` to
@@ -172,19 +198,24 @@ class Environment:
         return self.dwf.get((nodetype, walker_class))
 
     @property
-    def factory(self) -> "pysmt.factory.Factory":
+    def factory(self) -> Factory:
         import pysmt.factory
 
         if self._factory is None:
             self._factory = pysmt.factory.Factory(self)
         return self._factory
 
-    def __enter__(self) -> "Environment":
+    def __enter__(self) -> Environment:
         """Entering a Context"""
         push_env(self)
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         """Remove environment from global stack."""
         pop_env()
 
@@ -200,7 +231,7 @@ def get_env() -> Environment:
     return ENVIRONMENTS_STACK[-1]
 
 
-def push_env(env: Environment | None = None):
+def push_env(env: Environment | None = None) -> None:
     """Push a env in the stack. If env is None, a new Environment is created."""
     if env is None:
         env = Environment()

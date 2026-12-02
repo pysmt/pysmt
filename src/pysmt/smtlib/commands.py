@@ -17,6 +17,8 @@
 #
 """Defines constants for the commands of the SMT-LIB"""
 
+from __future__ import annotations
+
 ASSERT = "assert"
 ASSERT_SOFT = "assert-soft"
 CHECK_ALLSAT = "check-allsat"

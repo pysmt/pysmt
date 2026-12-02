@@ -15,11 +15,17 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+
 import re
 from collections import namedtuple
-from typing import Optional
+from typing import Any
 
-import pysmt
 import pysmt.typing as types
 from pysmt.constants import Fraction
 from pysmt.environment import get_env
@@ -28,9 +34,10 @@ from pysmt.exceptions import (
     PysmtSyntaxError,
     UndefinedSymbolError,
 )
+from pysmt.utils import assert_not_none
 
 
-def HRParser(env: Optional["pysmt.environment.Environment"] = None):
+def HRParser(env: Environment | None = None):
     """Parser for HR format of pySMT."""
     return PrattParser(HRLexer, env=env)
 
@@ -51,7 +58,7 @@ class Lexer:
     modifying rules.
     """
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: Environment | None = None):
         if env is None:
             env = get_env()
         self.env = env
@@ -59,7 +66,7 @@ class Lexer:
         self.get_type = env.stc.get_type
 
         self.rules: list[Rule] = []
-        self.scanner = None
+        self.scanner: re.Pattern[str] | None = None
         self.eoi = EndOfInput()
 
     def compile(self):
@@ -72,7 +79,7 @@ class Lexer:
 
     def tokenize(self, data):
         """The token generator for the given string"""
-        for match in re.finditer(self.scanner, data):
+        for match in re.finditer(assert_not_none(self.scanner), data):
             for idx, capture in enumerate(match.groups()):
                 if capture is not None:
                     rule = self.rules[idx]
@@ -126,7 +133,7 @@ class GrammarSymbol:
 class HRLexer(Lexer):
     """Produces a stream of token objects for the Human-Readable format."""
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: Environment | None = None):
         Lexer.__init__(self, env=env)
 
         hr_rules = [
@@ -508,9 +515,7 @@ class PrattParser:
     The LexerClass is required, and is the one doing the heavy lifting.
     """
 
-    def __init__(
-        self, LexerClass, env: Optional["pysmt.environment.Environment"] = None
-    ):
+    def __init__(self, LexerClass, env: Environment | None = None):
         if env is None:
             env = get_env()
 
@@ -519,8 +524,9 @@ class PrattParser:
         self.get_type = env.stc.get_type
         self.lexer = LexerClass(env)
 
-        self.token = None
-        self.tokenizer = None
+        # Tokens are instances of several unrelated classes
+        self.token: Any = None
+        self.tokenizer: Any = None
 
     def expression(self, rbp=0):
         """Parses an expression"""

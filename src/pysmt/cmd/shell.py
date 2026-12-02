@@ -17,13 +17,13 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 import argparse
 import sys
-from io import StringIO
-from typing import Any
+from typing import TYPE_CHECKING, Any, TextIO
 from warnings import warn
 
-import pysmt.solvers
 from pysmt import __version__
 from pysmt.logics import PYSMT_LOGICS
 from pysmt.shortcuts import *
@@ -33,8 +33,21 @@ from pysmt.smtlib.script import InterpreterOMT, InterpreterSMT, SmtLibCommand
 from pysmt.solvers.smtlib import SmtLibSolver
 from pysmt.typing import BOOL, BV32, INT, REAL, BVType
 
-# assert done to use variables for handier export
-assert INT or REAL or BOOL or BVType or BV32  # type: ignore[truthy-function]
+if TYPE_CHECKING:
+    # Qualified, since Solver is the shortcut from pysmt.shortcuts here
+    import pysmt.solvers.solver
+
+# The types are re-exported, so that the interactive shell (IPython.embed) sees them
+__all__ = [
+    "BOOL",
+    "BV32",
+    "INT",
+    "REAL",
+    "BVType",
+    "PysmtShell",
+    "main",
+    "main_interactive",
+]
 
 welcome_msg = """Welcome to pySMT!!!
 
@@ -125,7 +138,7 @@ class PysmtShell:
         # Enable infix notation in Interactive mode
         get_env().enable_infix_notation = True
         try:
-            import IPython  # type: ignore
+            import IPython
 
             print(welcome_msg)
             IPython.embed()
@@ -134,12 +147,12 @@ class PysmtShell:
 
             code.interact(welcome_msg)
 
-    def _print(self, val: str, stream_out: StringIO):
+    def _print(self, val: str, stream_out: TextIO):
         stream_out.write(val)
         stream_out.write("\n")
         stream_out.flush()
 
-    def print_result(self, stream_out: StringIO, cmd: SmtLibCommand, result: Any):
+    def print_result(self, stream_out: TextIO, cmd: SmtLibCommand, result: Any):
         name, _ = cmd
         if name == ECHO:
             self._print(result, stream_out)
@@ -159,7 +172,7 @@ class PysmtShell:
                 self._print(f"  ({r[0]} {r[1]})", stream_out)
             self._print(")", stream_out)
 
-    def smtlib_solver(self, stream_in: StringIO, stream_out: StringIO):
+    def smtlib_solver(self, stream_in: TextIO, stream_out: TextIO):
         smt_parser = SmtLibParser()
         s_name = self.args.solver
         opt_name = self.args.optimizer

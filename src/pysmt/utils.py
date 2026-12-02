@@ -15,19 +15,25 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import itertools
 import re
-from collections.abc import Iterator, Sequence
-from typing import TypeVar, cast
+from typing import TYPE_CHECKING, TypeVar
 
-import pysmt
 from pysmt.exceptions import PysmtValueError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 def all_assignments(
-    bool_variables: Sequence["pysmt.fnode.FNode"],  # type: ignore [name-defined]
-    env: "pysmt.environment.Environment",  # type: ignore [name-defined]
-) -> Iterator[dict["pysmt.fnode.FNode", "pysmt.fnode.FNode"]]:  # type: ignore [name-defined]
+    bool_variables: Sequence[FNode],
+    env: Environment,
+) -> Iterator[dict[FNode, FNode]]:
     """Generates all possible assignments for a set of boolean variables."""
     mgr = env.formula_manager
     for set_ in powerset(bool_variables):
@@ -120,4 +126,4 @@ def smtlib_quote(name: str) -> str:
 # utility function to narrow a type from Optional[T] to [T] without having to assert it is not None
 def assert_not_none(value: T | None) -> T:
     assert value is not None, f"Value: '{value!s}' must not be None"
-    return cast(T, value)
+    return value

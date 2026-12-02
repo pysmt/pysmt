@@ -15,9 +15,11 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.oracles import get_logic
 from pysmt.shortcuts import And, Implies, Not, Symbol, get_env, get_free_variables
-from pysmt.typing import BOOL, INT, REAL, FunctionType, Type
+from pysmt.typing import BOOL, INT, REAL, FunctionType, Type, _TypeDecl
 from tests import TestCase, main
 from tests.examples import get_example_formulae
 
@@ -93,6 +95,7 @@ class TestOracles(TestCase):
         S = Type("S")
         U = Type("U", 1)
         B = Type("B", 2)
+        assert isinstance(U, _TypeDecl) and isinstance(B, _TypeDecl)
         csort = B(U(S), B(BOOL, S))
         v = Symbol("v", csort)
         types_all = self.env.typeso.get_types(v)

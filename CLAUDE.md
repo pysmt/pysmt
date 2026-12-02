@@ -28,6 +28,8 @@ development guide is `docs/development.rst`; this file summarizes it.
   the formatter and the safe fixes.
 - `just typecheck`: mypy on `src/pysmt` and `tests` (configured in
   `pyproject.toml`).
+- `just verifytypes`: `pyright --verifytypes pysmt`, failing under the
+  completeness floor in `ci/verifytypes.py`.
 - `just precommit`: all pre-commit hooks on the whole repo (Python >= 3.11).
 - `just install-solver NAME [INSTALL_PATH]`: install a solver as the CI does
   and run `pysmt-install --check`. NAME can also be `all`, `none`,

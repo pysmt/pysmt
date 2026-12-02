@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 import pysmt.logics
 from pysmt.exceptions import InternalSolverError, NoSolverAvailableError
 from pysmt.shortcuts import FALSE, TRUE, And, Exists, ForAll, Or, Symbol, qelim

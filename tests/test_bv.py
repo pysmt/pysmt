@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from pysmt.exceptions import PysmtTypeError, PysmtValueError
 from pysmt.logics import QF_BV
 from pysmt.shortcuts import (
@@ -199,6 +201,7 @@ class TestBV(TestCase):
         self.assertTrue(res)
 
         model = get_model(g, logic=QF_BV)
+        assert model is not None
         self.assertTrue(model[x] == TRUE())
 
         gt_1 = mgr.BVUGT(zero, one)

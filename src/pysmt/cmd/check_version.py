@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import sys
 
 from pysmt.exceptions import SolverAPINotFound
@@ -20,7 +22,7 @@ from pysmt.exceptions import SolverAPINotFound
 def check_version(module):
     try:
         if module == "picosat":
-            import picosat  # type: ignore[import]
+            import picosat
 
             version = picosat.picosat_version()
 

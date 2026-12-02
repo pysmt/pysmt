@@ -6,6 +6,8 @@ manual bumps (their installers also encode archive names). Prints a Markdown
 summary, used as the body of the bump PR. With --dry-run nothing is written.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os

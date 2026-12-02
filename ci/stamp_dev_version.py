@@ -6,6 +6,8 @@ Release versions (no .dev suffix) are left untouched. Run only in CI; the
 patched file is never committed.
 """
 
+from __future__ import annotations
+
 import pathlib
 import re
 import subprocess

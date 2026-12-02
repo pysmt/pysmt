@@ -15,12 +15,18 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable
+from __future__ import annotations
 
-from pysmt.environment import Environment
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
+from typing import TYPE_CHECKING
+
 from pysmt.solvers.solver import Model, Solver
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 
 class SmtLibSolver:
@@ -275,7 +281,7 @@ class SmtLibIgnoreMixin(Solver, SmtLibSolver):
     def get_assertions(self):
         return None
 
-    def check_sat(self):
+    def check_sat(self, assumptions: Iterable[FNode] | None = None):
         return None
 
     def get_proof(self):

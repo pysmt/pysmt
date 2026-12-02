@@ -29,18 +29,22 @@ environment is used (this is the default behavior of
 """
 
 # Enable default deprecation warnings!
-import os
+from __future__ import annotations
+
 import warnings
-from collections.abc import Iterable, Sequence
 from fractions import Fraction
 from typing import (
     TYPE_CHECKING,
     Any,
-    Optional,
 )
 
 if TYPE_CHECKING:
+    import os
+    from collections.abc import Iterable, Sequence
+
     import pysmt.optimization.optimizer
+    from pysmt.environment import Environment
+    from pysmt.solvers.solver import Model
 
 import pysmt
 from pysmt.fnode import FNode
@@ -60,11 +64,141 @@ import pysmt.typing as types
 # Import types from shortcuts
 from pysmt.typing import BOOL, INT, REAL, ArrayType, BVType, FunctionType, Type
 
-# These are to avoid "unused" linting error on exported classes
-assert INT or BOOL or REAL or BVType or FunctionType or ArrayType or Type  # type: ignore[truthy-function]
+# The functions defined below and the names re-exported for convenience
+__all__ = [
+    "BOOL",
+    "BV",
+    "BVSGE",
+    "BVSGT",
+    "BVSLE",
+    "BVSLT",
+    "BVUGE",
+    "BVUGT",
+    "BVULE",
+    "BVULT",
+    "FALSE",
+    "GE",
+    "GT",
+    "INT",
+    "LE",
+    "LT",
+    "REAL",
+    "SBV",
+    "TRUE",
+    "Abs",
+    "AllDifferent",
+    "And",
+    "Array",
+    "ArrayType",
+    "AtMostOne",
+    "BVAShr",
+    "BVAdd",
+    "BVAnd",
+    "BVComp",
+    "BVConcat",
+    "BVExtract",
+    "BVLShl",
+    "BVLShr",
+    "BVMul",
+    "BVNeg",
+    "BVNot",
+    "BVOne",
+    "BVOr",
+    "BVRol",
+    "BVRor",
+    "BVSDiv",
+    "BVSExt",
+    "BVSRem",
+    "BVSub",
+    "BVToNatural",
+    "BVType",
+    "BVUDiv",
+    "BVURem",
+    "BVXor",
+    "BVZExt",
+    "BVZero",
+    "Bool",
+    "Div",
+    "Equals",
+    "EqualsOrIff",
+    "ExactlyOne",
+    "Exists",
+    "FNode",
+    "ForAll",
+    "Fraction",
+    "FreshSymbol",
+    "Function",
+    "FunctionInterpretation",
+    "FunctionType",
+    "Iff",
+    "Implies",
+    "Int",
+    "IntToStr",
+    "Interpolator",
+    "IsInt",
+    "Ite",
+    "Logic",
+    "Max",
+    "Min",
+    "Minus",
+    "Not",
+    "NotEquals",
+    "Optimizer",
+    "Or",
+    "Plus",
+    "Portfolio",
+    "Pow",
+    "PySMTType",
+    "QuantifierEliminator",
+    "Real",
+    "Select",
+    "Solver",
+    "Store",
+    "StrCharAt",
+    "StrConcat",
+    "StrContains",
+    "StrIndexOf",
+    "StrLength",
+    "StrPrefixOf",
+    "StrReplace",
+    "StrSubstr",
+    "StrSuffixOf",
+    "StrToInt",
+    "String",
+    "Symbol",
+    "Times",
+    "ToInt",
+    "ToReal",
+    "Type",
+    "UnsatCoreSolver",
+    "Xor",
+    "binary_interpolant",
+    "get_atoms",
+    "get_env",
+    "get_formula_size",
+    "get_free_variables",
+    "get_implicant",
+    "get_model",
+    "get_type",
+    "get_unsat_core",
+    "is_sat",
+    "is_unsat",
+    "is_valid",
+    "qelim",
+    "read_configuration",
+    "read_smtlib",
+    "reset_env",
+    "sequence_interpolant",
+    "serialize",
+    "simplify",
+    "substitute",
+    "to_smtlib",
+    "write_configuration",
+    "write_smtlib",
+]
 
 
-def get_env() -> pysmt.environment.Environment:
+def get_env() -> Environment:
     """Returns the global environment.
 
     :returns: The global environment
@@ -73,7 +207,7 @@ def get_env() -> pysmt.environment.Environment:
     return pysmt.environment.get_env()
 
 
-def reset_env() -> pysmt.environment.Environment:
+def reset_env() -> Environment:
     """Resets the global environment, and returns the new one.
 
     :returns: A new environment after resetting the global environment
@@ -236,7 +370,7 @@ def Equals(left: FNode, right: FNode) -> FNode:
     return get_env().formula_manager.Equals(left, right)
 
 
-def NotEquals(left: FNode, right: FNode):
+def NotEquals(left: FNode, right: FNode) -> FNode:
     r""".. math:: l != r"""
     return get_env().formula_manager.NotEquals(left, right)
 
@@ -298,7 +432,7 @@ def Symbol(name: str, typename: PySMTType = types.BOOL) -> FNode:
     return get_env().formula_manager.Symbol(name, typename)
 
 
-def FreshSymbol(typename: PySMTType = types.BOOL, template: str | None = None):
+def FreshSymbol(typename: PySMTType = types.BOOL, template: str | None = None) -> FNode:
     """Returns a symbol with a fresh name and given type.
 
     :param typename: Specify the typename
@@ -857,7 +991,7 @@ def StrCharAt(string: FNode, index: FNode) -> FNode:
     return get_env().formula_manager.StrCharAt(string, index)
 
 
-def StrConcat(*args) -> FNode:
+def StrConcat(*args: FNode | Sequence[FNode]) -> FNode:
     """Returns the concatenation of n Strings.
 
     s1, s2, ..., and sn are String terms.
@@ -985,8 +1119,8 @@ def Array(
 ## Shortcuts for Solvers Factory
 ##
 def Solver(
-    name: str | None = None, logic: str | Logic | None = None, **kwargs
-) -> "pysmt.solvers.solver.Solver":
+    name: str | None = None, logic: str | Logic | None = None, **kwargs: Any
+) -> pysmt.solvers.solver.Solver:
     """Returns a solver.
 
     :param name: Specify the name of the solver
@@ -1000,8 +1134,8 @@ def UnsatCoreSolver(
     name: str | None = None,
     logic: str | Logic | None = None,
     unsat_cores_mode: str = "all",
-    **kwargs,
-) -> "pysmt.solvers.solver.UnsatCoreSolver":
+    **kwargs: Any,
+) -> pysmt.solvers.solver.UnsatCoreSolver:
     """Returns a solver supporting unsat core extraction.
 
     :param name: Specify the name of the solver
@@ -1017,7 +1151,7 @@ def UnsatCoreSolver(
 
 def QuantifierEliminator(
     name: str | None = None, logic: str | Logic | None = None
-) -> "pysmt.solvers.qelim.QuantifierEliminator":
+) -> pysmt.solvers.qelim.QuantifierEliminator:
     """Returns a quantifier eliminator.
 
     :param name: Specify the name of the solver
@@ -1031,7 +1165,7 @@ def QuantifierEliminator(
 
 def Interpolator(
     name: str | None = None, logic: str | Logic | None = None
-) -> "pysmt.solvers.interpolation.Interpolator":
+) -> pysmt.solvers.interpolation.Interpolator:
     """Returns an interpolator
 
     :param name: Specify the name of the solver
@@ -1045,8 +1179,8 @@ def Interpolator(
 def Portfolio(
     solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
     logic: str | Logic,
-    **options,
-) -> "pysmt.solvers.portfolio.Portfolio":
+    **options: Any,
+) -> pysmt.solvers.portfolio.Portfolio:
     """Creates a portfolio using the specified solvers.
 
     Solver_set is an iterable. Elements of solver_set can be
@@ -1079,8 +1213,8 @@ def Portfolio(
 
 
 def Optimizer(
-    name: str | None = None, logic: str | Logic | None = None, **options
-) -> "pysmt.optimization.optimizer.Optimizer":
+    name: str | None = None, logic: str | Logic | None = None, **options: Any
+) -> pysmt.optimization.optimizer.Optimizer:
     """Returns an Optimizer
 
     :param name: Specify the name of the solver
@@ -1124,7 +1258,7 @@ def get_model(
     formula: FNode,
     solver_name: str | None = None,
     logic: str | Logic | None = None,
-) -> Optional["pysmt.solvers.solver.Model"]:
+) -> Model | None:
     """Similar to :py:func:`is_sat` but returns a model if the formula is
     satisfiable, otherwise None
 
@@ -1332,9 +1466,9 @@ def sequence_interpolant(
 
 
 def read_configuration(
-    config_filename: str | os.PathLike,
-    environment: Optional["pysmt.environment.Environment"] = None,
-):
+    config_filename: str | os.PathLike[str],
+    environment: Environment | None = None,
+) -> None:
     """Reads the pysmt configuration of the given file path and applies
     it on the specified environment. If no environment is specified,
     the top-level environment will be used.
@@ -1348,9 +1482,9 @@ def read_configuration(
 
 
 def write_configuration(
-    config_filename: str | os.PathLike,
-    environment: Optional["pysmt.environment.Environment"] = None,
-):
+    config_filename: str | os.PathLike[str],
+    environment: Environment | None = None,
+) -> None:
     """Dumps the current pysmt configuration to the specified file path
 
     :param config_filename: Specify the name of the config file
@@ -1373,7 +1507,7 @@ def read_smtlib(fname: str) -> FNode:
     return pysmt.smtlib.parser.get_formula_fname(fname)
 
 
-def write_smtlib(formula: FNode, fname: str | os.PathLike):
+def write_smtlib(formula: FNode, fname: str | os.PathLike[str]) -> None:
     """Writes the given formula in Smt-Lib format to the given file.
 
     :param formula: Specify the SMT formula to be written

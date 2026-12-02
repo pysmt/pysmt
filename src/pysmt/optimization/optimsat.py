@@ -16,17 +16,17 @@
 #   limitations under the License.
 #
 
-from collections.abc import Iterable, Iterator, Sequence
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from pysmt.decorators import clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     GoalNotSupportedError,
     PysmtInfinitesimalError,
     PysmtUnboundedOptimizationError,
     SolverReturnedUnknownResultError,
 )
-from pysmt.fnode import FNode
 from pysmt.logics import LIA, LRA, Logic
 from pysmt.optimization.goal import Goal, MaxMinGoal, MaxSMTGoal, MinMaxGoal
 from pysmt.optimization.optimizer import Optimizer
@@ -40,7 +40,13 @@ from pysmt.solvers.msat import (
     MSatInterpolator,
     MSatQuantifierEliminator,
 )
-from pysmt.solvers.solver import Model
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.solvers.solver import Model
 
 
 class OptiMSATEnv(MSatEnv):
@@ -259,9 +265,7 @@ class OptiMSATConverter(MSatConverter):
     def __init__(self, environment: Environment, msat_env: OptiMSATEnv):
         MSatConverter.__init__(self, environment=environment, msat_env=msat_env)
 
-    def _get_bool_uf_rewriter(
-        self, environment: Environment
-    ) -> "OptiMSATBoolUFRewriter":
+    def _get_bool_uf_rewriter(self, environment: Environment) -> OptiMSATBoolUFRewriter:
         return OptiMSATBoolUFRewriter(environment=environment)
 
 

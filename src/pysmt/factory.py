@@ -23,23 +23,23 @@ This makes it possible to write algorithms that do not depend on a
 particular solver.
 """
 
+from __future__ import annotations
+
 import os
-from collections.abc import Iterable, Sequence
 from functools import partial
 from typing import (
+    TYPE_CHECKING,
     Any,
     TypeVar,
     cast,
 )
 
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     NoLogicAvailableError,
     NoSolverAvailableError,
     SolverAPINotFound,
     SolverRedefinitionError,
 )
-from pysmt.fnode import FNode
 from pysmt.logics import AUTO as AUTO_LOGIC
 from pysmt.logics import (
     LRA,
@@ -62,6 +62,12 @@ from pysmt.solvers.qelim import (
 )
 from pysmt.solvers.solver import Model, Solver, UnsatCoreSolver
 from pysmt.utils import assert_not_none
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 SOLVER_TYPES = [
     "Solver",
@@ -313,7 +319,7 @@ class Factory:
         if name in self._all_solvers:
             raise SolverRedefinitionError(f"Solver {name} already defined")
         self._generic_solvers[name] = (args, logics)
-        solver = cast(type[SmtLibSolver], partial(SmtLibSolver, args, LOGICS=logics))
+        solver = cast("type[SmtLibSolver]", partial(SmtLibSolver, args, LOGICS=logics))
         solver.LOGICS = logics
         # mypy: UNSAT_CORE_SUPPORT is declared on UnsatCoreSolver, not SmtLibSolver
         setattr(solver, "UNSAT_CORE_SUPPORT", unsat_core_support)  # noqa: B010

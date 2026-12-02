@@ -14,9 +14,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import os
 from fractions import Fraction as pyFraction
-from typing import Any, cast
+from typing import Any, TypeAlias, cast
 
 from pysmt.exceptions import PysmtImportError
 
@@ -39,7 +41,7 @@ if env_use_gmpy_val is not None:
 
 HAS_GMPY = False
 try:
-    from gmpy2 import mpq, mpz  # type: ignore[import]
+    from gmpy2 import mpq, mpz
 
     HAS_GMPY = True
 except ImportError as ex:
@@ -123,20 +125,20 @@ def is_python_rational(var: Any) -> bool:
     )
 
 
-def is_python_boolean(var: Any):
+def is_python_boolean(var: Any) -> bool:
     """Tests whether var is a Boolean."""
     return var is True or var is False
 
 
-def pysmt_integer_from_integer(value):
+def pysmt_integer_from_integer(value: int | pyFraction) -> int:
     """Return a pysmt Integer for the given value."""
     if type(value) is IntegerClass:
         # Nothing to do
-        return value
+        return cast("int", value)
     return Integer(value)
 
 
-def to_python_integer(value):
+def to_python_integer(value: int) -> int:
     """Return the python integer value."""
     return int(value)
 
@@ -144,33 +146,33 @@ def to_python_integer(value):
 if USE_GMPY:
 
     def pysmt_fraction_from_rational(
-        value: float | int | pyFraction,
+        value: float | int | str | pyFraction,
     ) -> pyFraction:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
             # Nothing to do
-            return cast(pyFraction, value)
-        return cast(pyFraction, FractionClass(value))
+            return cast("pyFraction", value)
+        return cast("pyFraction", FractionClass(value))
 else:
 
     def pysmt_fraction_from_rational(
-        value: float | int | pyFraction,
+        value: float | int | str | pyFraction,
     ) -> pyFraction:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
             # Nothing to do
-            return cast(pyFraction, value)
+            return cast("pyFraction", value)
         # Python's Fraction is a bit picky, need to
         # construct the object in different ways
         if type(value) is mpq_type:
-            val = cast(Any, value)
+            val = cast("Any", value)
             n = Integer(val.numerator())
             d = Integer(val.denominator())
-            return cast(pyFraction, Fraction(n, d))
+            return cast("pyFraction", Fraction(n, d))
         elif type(value) is mpz_type:
-            return cast(pyFraction, Fraction(Integer(value)))
+            return cast("pyFraction", Fraction(Integer(value)))
         else:
-            return cast(pyFraction, Fraction(value))
+            return cast("pyFraction", Fraction(value))
 
 #
 # Algebraic Numbers Using Z3
@@ -178,39 +180,43 @@ else:
 
 USE_Z3 = False
 try:
-    import z3.z3num  # type: ignore[import]
+    import z3.z3num
 
     USE_Z3 = True
 except ImportError:
     pass
 
-if USE_Z3:
+# The z3 bindings are not type-checked (see pyproject.toml), hence Any
+_NumeralBase: Any = z3.z3num.Numeral if USE_Z3 else object
 
-    class Numeral(z3.z3num.Numeral):
-        """Represents a Number (Algebraic)"""
 
-        def __hash__(self):
-            return hash(self.sexpr())
+class Numeral(_NumeralBase):
+    """Represents a Number (Algebraic)"""
 
-        def __del__(self):
-            # This might be a small memory leak, but it seems that Z3 does not
-            # like subclassing z3.z3num.Numeral
-            #
-            # For some reason, it performs a double free, we need to investigate
-            # if this is a pysmt issue or a z3 issue. For now, we accept the
-            # minimal memory leak of the algebraic constants
-            pass
+    if not USE_Z3:
 
-else:
-
-    class Numeral:  # type: ignore[no-redef]
-        """Represents a Number (Algebraic)"""
-
-        def __init__(self, obj):
+        def __init__(self, obj: Any):
             raise NotImplementedError(
                 "Z3 is not installed. "
                 "We currently do not support stand-alone algebraic numbers."
             )
+
+    def __hash__(self) -> int:
+        return hash(self.sexpr())
+
+    def __del__(self) -> None:
+        # This might be a small memory leak, but it seems that Z3 does not
+        # like subclassing z3.z3num.Numeral
+        #
+        # For some reason, it performs a double free, we need to investigate
+        # if this is a pysmt issue or a z3 issue. For now, we accept the
+        # minimal memory leak of the algebraic constants
+        pass
+
+
+# The values of constants: FNode.constant_value() and Solver.get_py_value().
+# With gmpy2, integers are mpz and fractions are mpq (see Integer and Fraction).
+ConstantValue: TypeAlias = bool | int | pyFraction | str | Numeral
 
 
 #

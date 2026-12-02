@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import SolverReturnedUnknownResultError
 from pysmt.logics import BOOL, QF_AUFLIA, QF_LIA, QF_LRA, QF_NRA
 from pysmt.rewritings import (

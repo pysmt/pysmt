@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from fractions import Fraction as pyFraction
 
 from pysmt.constants import (
@@ -44,12 +46,12 @@ class TestConstants(TestCase):
 
         self.assertTrue(is_python_integer(2))
         if HAS_GMPY:
-            from gmpy2 import mpz  # type: ignore[import]
+            from gmpy2 import mpz
 
             self.assertTrue(is_python_integer(mpz(1)))
 
         if HAS_GMPY:
-            from gmpy2 import mpq, mpz  # type: ignore[import]
+            from gmpy2 import mpq, mpz
 
             self.assertTrue(is_python_rational(mpz(1)))
             self.assertTrue(is_python_rational(mpq(1)))

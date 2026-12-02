@@ -40,6 +40,9 @@ jobs:
       - name: Typecheck
         run: just typecheck
 
+      - name: Type completeness
+        run: just verifytypes
+
   test:
     needs: [lint]
     strategy:

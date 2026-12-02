@@ -28,6 +28,8 @@ dev = [
     "ruff==0.17.0",
     # filelock, which pre-commit needs, has no security fix for Python 3.10
     "pre-commit==4.6.2; python_version >= '3.11'",
+    # The verifytypes score, checked against a floor in CI, depends on the version
+    "pyright==1.1.414",
 ]
 docs = ["sphinx"]
 
@@ -53,7 +55,7 @@ target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF", "TC", "PGH003", "TID251"]
 ignore = [
     "E501",  # line-too-long: handled by the formatter; the rest are unsplittable
     "F403",  # star imports are deliberate in tests and examples
@@ -65,11 +67,17 @@ ignore = [
     "SIM108",  # if-else-block-instead-of-if-exp: the if/else blocks read fine, and several are module-level setup switches
 ]
 
+[tool.ruff.lint.isort]
+# Annotations are not evaluated at runtime, so imports needed only by them go under TYPE_CHECKING
+required-imports = ["from __future__ import annotations"]
+
 [tool.ruff.lint.per-file-ignores]
 # The snippet shows infix notation with the constant on the left (literalinclude, so no noqa).
 "docs/code_snippets/hello_world_infix.py" = ["SIM300"]
-# Tutorials introduce each import next to the code that first uses it.
-"examples/*" = ["E402"]
+# The documentation snippets and the tutorials do not need postponed annotations (I002).
+"docs/*" = ["I002"]
+# Tutorials introduce each import next to the code that first uses it (E402).
+"examples/*" = ["E402", "I002"]
 # O is the LTL "once" operator.
 "examples/ltl.py" = ["E743"]
 # Deprecation warnings are enabled before the remaining pysmt modules are imported.
@@ -77,10 +85,56 @@ ignore = [
 # The pysmt imports follow the z3 availability check and its global settings.
 "src/pysmt/solvers/z3.py" = ["E402"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing_extensions".msg = "pySMT has no runtime dependencies: import typing_extensions only under `if TYPE_CHECKING:`, with `# noqa: TID251`"
+
 [tool.ruff.format]
 
 [tool.mypy]
 files = ["src/pysmt", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+enable_error_code = ["ignore-without-code"]
+
+# Solver bindings are optional: the results must not depend on which ones are installed
+[[tool.mypy.overrides]]
+module = [
+    "z3", "z3.*",
+    "cvc5", "cvc5.*",
+    "mathsat", "mathsat.*",
+    "yices_api", "yices_api.*",
+    "pyboolector", "pyboolector.*",
+    "picosat", "picosat.*",
+    "repycudd", "repycudd.*",
+    "gmpy2", "gmpy2.*",
+    "pyximport", "pyximport.*",
+    "IPython", "IPython.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+# The per-module flags of --strict (strict itself is global), on the public API
+[[tool.mypy.overrides]]
+module = [
+    "pysmt.typing",
+    "pysmt.fnode",
+    "pysmt.formula",
+    "pysmt.shortcuts",
+    "pysmt.environment",
+    "pysmt.exceptions",
+    "pysmt.solvers.solver",
+]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+implicit_reexport = false
+strict_equality = true
+extra_checks = true
 
 [tool.coverage.run]
 omit = ["src/pysmt/cmd/*", "tests/*"]

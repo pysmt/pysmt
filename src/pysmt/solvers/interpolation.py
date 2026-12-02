@@ -16,14 +16,19 @@
 #   limitations under the License.
 #
 
-from collections.abc import Iterable, Sequence
+from __future__ import annotations
 
-import pysmt.logics
-from pysmt.fnode import FNode
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 
 class Interpolator:
-    LOGICS: Iterable[pysmt.logics.Logic] = []
+    LOGICS: Iterable[Logic] = []
 
     def __init__(self):
         self._destroyed = False

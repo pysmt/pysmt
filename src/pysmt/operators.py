@@ -22,6 +22,8 @@ they will be rewritten (during construction) in order to only use
 these operators.
 """
 
+from __future__ import annotations
+
 from itertools import chain
 
 ALL_TYPES = list(range(67))

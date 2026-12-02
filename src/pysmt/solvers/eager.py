@@ -15,12 +15,18 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable, Iterator
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtTypeError
-from pysmt.fnode import FNode
 from pysmt.solvers.solver import Model
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
+
+    from pysmt.fnode import FNode
 
 
 class EagerModel(Model):
@@ -33,7 +39,9 @@ class EagerModel(Model):
     """
 
     def __init__(
-        self, assignment: dict[FNode, FNode], environment: Environment | None = None
+        self,
+        assignment: Mapping[FNode, FNode] | Iterable[tuple[FNode, FNode]],
+        environment: Environment | None = None,
     ):
         if environment is None:
             environment = get_env()

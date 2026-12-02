@@ -12,9 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import time
 from io import TextIOWrapper
 from subprocess import PIPE, Popen
+from typing import TYPE_CHECKING
 
 import pysmt.smtlib.commands as smtcmd
 from pysmt.decorators import clear_pending_pop
@@ -23,12 +26,15 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     UnknownSolverAnswerError,
 )
-from pysmt.fnode import FNode
 from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.script import SmtLibCommand
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.solver import Solver, SolverOptions
-from pysmt.utils import is_smtlib_symbol, smtlib_quote
+from pysmt.utils import assert_not_none, is_smtlib_symbol, smtlib_quote
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
+    from pysmt.typing import _TypeDecl
 
 
 class SmtLibOptions(SolverOptions):
@@ -80,6 +86,7 @@ class SmtLibSolver(
     """
 
     OptionsClass = SmtLibOptions
+    options: SmtLibOptions
 
     def __init__(self, args, environment, logic, LOGICS=None, **options):
         Solver.__init__(self, environment, logic=logic, **options)
@@ -87,8 +94,8 @@ class SmtLibSolver(
         if LOGICS is not None:
             self.LOGICS = LOGICS
         self.args = args
-        self.declared_vars = [set()]
-        self.declared_sorts = [set()]
+        self.declared_vars: list[set[FNode]] = [set()]
+        self.declared_sorts: list[set[_TypeDecl]] = [set()]
         # Unquoted solver-side names; never shrinks so names are never reused
         self.solver_names: dict[FNode, str] = {}
         self.taken_names: set[str] = set()
@@ -98,8 +105,8 @@ class SmtLibSolver(
         # Give time to the process to start-up
         time.sleep(0.01)
         self.parser = SmtLibParser(interactive=True)
-        self.solver_stdin = TextIOWrapper(self.solver.stdin)
-        self.solver_stdout = TextIOWrapper(self.solver.stdout)
+        self.solver_stdin = TextIOWrapper(assert_not_none(self.solver.stdin))
+        self.solver_stdout = TextIOWrapper(assert_not_none(self.solver.stdout))
 
         # Initialize solver
         self.options(self)
@@ -204,9 +211,9 @@ class SmtLibSolver(
             if all(d not in ds for ds in self.declared_sorts):
                 self._declare_sort(d)
         deps = self.environment.fvo.get_free_variables(formula)
-        for d in deps:
-            if all(d not in dv for dv in self.declared_vars):
-                self._declare_variable(d)
+        for v in deps:
+            if all(v not in dv for dv in self.declared_vars):
+                self._declare_variable(v)
         self._send_silent_command(SmtLibCommand(smtcmd.ASSERT, [formula]))
 
     @clear_pending_pop
@@ -246,6 +253,6 @@ class SmtLibSolver(
         self._send_command(SmtLibCommand(smtcmd.EXIT, []))
         self.solver_stdin.close()
         self.solver_stdout.close()
-        self.solver.stderr.close()
+        assert_not_none(self.solver.stderr).close()
         self.solver.terminate()
         return

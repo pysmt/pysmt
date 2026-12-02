@@ -16,9 +16,12 @@
 #   limitations under the License.
 #
 
-from typing import Any
+from __future__ import annotations
 
-from pysmt.fnode import FNode
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 
 class Annotations:
@@ -97,7 +100,7 @@ class Annotations:
                         res.append(f)
         return set(res)
 
-    def __contains__(self, formula: FNode | str) -> bool:
+    def __contains__(self, formula: object) -> bool:
         """Checks if formula has at least one annotation"""
         return formula in self._annotations
 

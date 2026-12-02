@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from pysmt.optimization.optimizer import IncrementalOptimizerMixin, SUAOptimizerMixin
 from pysmt.solvers.yices import YicesSolver
 

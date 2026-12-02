@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 from pysmt.cmd.installers.msat import MSatInstaller
 from pysmt.cmd.installers.optimsat import OptiMSatInstaller
 from pysmt.cmd.installers.pico import PicoSATInstaller

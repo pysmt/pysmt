@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.decorators import typecheck_result
 from pysmt.environment import get_env
 from pysmt.exceptions import PysmtTypeError

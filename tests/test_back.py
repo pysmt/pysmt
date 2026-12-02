@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import NoSolverAvailableError, PysmtSyntaxError
 from pysmt.logics import QF_BV, QF_UFLIRA
 from pysmt.shortcuts import (
@@ -82,6 +84,9 @@ class TestBasic(TestCase):
                     s = Solver(name=solver_name, logic=logic)
                     term = s.converter.convert(formula)
                     if solver_name == "z3":
+                        from pysmt.solvers.z3 import Z3Converter
+
+                        assert isinstance(s.converter, Z3Converter)
                         if via_smtlib and has_invalid_smtlib_name(formula):
                             # z3 escapes | and \ in quoted symbols, which the parser rejects
                             with self.assertRaises(PysmtSyntaxError):
@@ -113,7 +118,7 @@ class TestBasic(TestCase):
         # Z3 simplification can produce n-ary (more than two arguments)
         # bit-vector operations. Back-converting them used to fail because
         # only the binary case was handled (unlike the integer operations).
-        import z3  # type: ignore[import]
+        import z3
 
         s = Solver(name="z3", logic=QF_BV)
         conv = s.converter

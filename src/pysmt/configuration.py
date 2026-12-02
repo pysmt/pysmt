@@ -38,15 +38,23 @@ Wrapper solvers are defined using the smtlibsolver section + the name
 of the solver.
 """
 
+from __future__ import annotations
+
 import configparser as cp
 import os.path
+from typing import TYPE_CHECKING
 from warnings import warn
 
 from pysmt.exceptions import PysmtIOError
 from pysmt.logics import get_logic_by_name
 
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
 
-def configure_environment(config_filename, environment):
+
+def configure_environment(
+    config_filename: str | os.PathLike[str], environment: Environment
+) -> None:
     """
     Reads a configuration file from the given path and configures the
     given environment accordingly.
@@ -115,7 +123,9 @@ def configure_environment(config_filename, environment):
             factory.set_solver_preference_list(prefs)
 
 
-def write_environment_configuration(config_filename, environment):
+def write_environment_configuration(
+    config_filename: str | os.PathLike[str], environment: Environment
+) -> None:
     """
     Dumps the configuration of the given environment to the specified
     file. The file can then be re-read with the :py:func:`configure_environment`

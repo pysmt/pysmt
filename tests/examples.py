@@ -15,13 +15,14 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections import namedtuple
-from typing import Optional
+from typing import TYPE_CHECKING
 
 import pysmt.logics
 from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
-from pysmt.fnode import FNode
 from pysmt.shortcuts import (
     BV,
     BVSGE,
@@ -114,6 +115,9 @@ from pysmt.typing import (
     FunctionType,
 )
 from pysmt.utils import is_smtlib_symbol
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 Example = namedtuple("Example", ["hr", "expr", "is_valid", "is_sat", "logic"])
 
@@ -1164,14 +1168,14 @@ def get_full_example_formulae(
     return result
 
 
-def get_example_formulae(environment: Optional["pysmt.environment.Environment"] = None):
+def get_example_formulae(environment: pysmt.environment.Environment | None = None):
     """Generates a stream of SExample using the given environment."""
     for _hr, expr, is_valid, is_sat, logic in get_full_example_formulae(environment):
         yield SimpleExample(expr, is_valid, is_sat, logic)
 
 
 def get_str_example_formulae(
-    environment: Optional["pysmt.environment.Environment"] = None,
+    environment: pysmt.environment.Environment | None = None,
 ):
     """Returns a triple from each Example."""
     for hr, expr, _is_valid, _is_sat, logic in get_full_example_formulae(environment):

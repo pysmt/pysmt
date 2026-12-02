@@ -19,20 +19,25 @@
 This module defines some rewritings for pySMT formulae.
 """
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from __future__ import annotations
+
 from itertools import combinations, product
 from typing import (
+    TYPE_CHECKING,
     Any,
-    Optional,
     cast,
 )
 
-import pysmt
 import pysmt.operators as op
 import pysmt.typing as types
-from pysmt.fnode import FNode
 from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker, IdentityDagWalker, handles
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class CNFizer(DagWalker):
@@ -41,7 +46,7 @@ class CNFizer(DagWalker):
     TRUE_CNF: frozenset[Iterable[FNode]] = frozenset()
     FALSE_CNF: frozenset[Iterable[FNode]] = frozenset([frozenset()])
 
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, environment)
 
         self.mgr = self.env.formula_manager
@@ -68,15 +73,15 @@ class CNFizer(DagWalker):
         for clause in _cnf:
             if len(clause) == 0:
                 return CNFizer.FALSE_CNF
-            simp = []
+            simp: list[FNode] = []
             for lit in clause:
                 if lit.is_true():
                     # Prune clauses that are trivially TRUE
-                    simp = None
+                    simp = []
                     break
                 elif lit == tl:
                     # Prune clauses as ~tl -> l1 v ... v lk
-                    simp = None
+                    simp = []
                     break
                 elif lit == self.simplify(self.mgr.Not(tl)):
                     # Simplify tl -> l1 v ... v lk
@@ -438,7 +443,7 @@ class NNFizer(DagWalker):
 
     """
 
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, env=environment)
         self.mgr = self.env.formula_manager
 
@@ -497,7 +502,7 @@ class NNFizer(DagWalker):
             ), str(formula)
             return []
 
-    def walk_not(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_not(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         s = formula.arg(0)
         if s.is_symbol():
             return self.mgr.Not(s)
@@ -520,17 +525,17 @@ class NNFizer(DagWalker):
         else:
             return self.mgr.Not(args[0])
 
-    def walk_implies(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_implies(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Or(args)
 
-    def walk_iff(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_iff(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         a, b, na, nb = args
         return self.mgr.And(self.mgr.Or(na, b), self.mgr.Or(nb, a))
 
-    def walk_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_and(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.And(args)
 
-    def walk_or(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_or(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Or(args)
 
     def walk_ite(self, formula, args, **kwargs):
@@ -540,10 +545,10 @@ class NNFizer(DagWalker):
         i, ni, t, e = args
         return self.mgr.And(self.mgr.Or(ni, t), self.mgr.Or(i, e))
 
-    def walk_forall(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_forall(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.ForAll(formula.quantifier_vars(), args[0])
 
-    def walk_exists(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_exists(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Exists(formula.quantifier_vars(), args[0])
 
     def walk_symbol(self, formula: FNode, **kwargs) -> FNode:
@@ -579,7 +584,7 @@ class PrenexNormalizer(DagWalker):
 
     def __init__(
         self,
-        env: Optional["pysmt.environment.Environment"] = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         DagWalker.__init__(self, env=env, invalidate_memoization=invalidate_memoization)
@@ -624,7 +629,7 @@ class PrenexNormalizer(DagWalker):
     def walk_conj_disj(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -686,7 +691,7 @@ class PrenexNormalizer(DagWalker):
     def walk_not(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -697,7 +702,7 @@ class PrenexNormalizer(DagWalker):
         return (nq, self.mgr.Not(matrix))
 
     def walk_iff(
-        self, formula: FNode, args: list[tuple[list[Any], FNode]], **kwargs
+        self, formula: FNode, args: Sequence[tuple[list[Any], FNode]], **kwargs
     ) -> tuple[list[Any], FNode]:
         a, b = formula.args()
         i1 = self.mgr.Implies(a, b)
@@ -709,7 +714,7 @@ class PrenexNormalizer(DagWalker):
     def walk_implies(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -720,7 +725,7 @@ class PrenexNormalizer(DagWalker):
         return self.walk_conj_disj(self.mgr.Or(na, b), [na_arg, args[1]])
 
     def walk_ite(
-        self, formula: FNode, args: list[tuple[list[Any], FNode] | None], **kwargs
+        self, formula: FNode, args: Sequence[tuple[list[Any], FNode] | None], **kwargs
     ):
         if any(a is None for a in args):
             return None
@@ -738,7 +743,7 @@ class PrenexNormalizer(DagWalker):
             return self.walk_conj_disj(self.mgr.And(i1, i2), [i1_args, i2_args])
 
     def walk_function(self, formula: FNode, **kwargs) -> tuple[list[Any], FNode] | None:
-        f_type = cast(types._FunctionType, formula.function_name().symbol_type())
+        f_type = cast("types._FunctionType", formula.function_name().symbol_type())
         if f_type.return_type.is_bool_type():
             return [], formula
         return None
@@ -752,7 +757,7 @@ class PrenexNormalizer(DagWalker):
     def walk_quantifier(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -784,7 +789,7 @@ class PrenexNormalizer(DagWalker):
 class AIGer(DagWalker):
     """Converts a formula into an And-Inverted-Graph."""
 
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, env=environment)
         self.mgr = self.env.formula_manager
 
@@ -796,13 +801,13 @@ class AIGer(DagWalker):
     @handles(op.THEORY_OPERATORS)
     @handles(op.CONSTANTS)
     @handles(op.SYMBOL, op.FUNCTION)
-    def walk_nop(self, formula: FNode, args: list[Any | FNode], **kwargs) -> FNode:
+    def walk_nop(self, formula: FNode, args: Sequence[Any | FNode], **kwargs) -> FNode:
         """We return the Theory subformulae without changes."""
         # pylint: disable=unused-argument
         return formula
 
     @handles(op.QUANTIFIERS)
-    def walk_quantifier(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_quantifier(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """Recreate the quantifiers, with the rewritten subformula."""
         # pylint: disable=unused-argument
         if formula.is_exists():
@@ -811,29 +816,29 @@ class AIGer(DagWalker):
             assert formula.is_forall()
             return self.mgr.ForAll(formula.quantifier_vars(), args[0])
 
-    def walk_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_and(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.And(*args)
 
-    def walk_not(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_not(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Not(args[0])
 
-    def walk_or(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_or(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a1 | ... | an = !( !a1 & ... & !an)"""
         return self.mgr.Not(self.mgr.And(self.mgr.Not(s) for s in args))
 
-    def walk_iff(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_iff(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a <-> b =  (!a | b) & (!b | a) = !( a & !b ) & !(b & !a)"""
         lhs, rhs = args
         r1 = self.mgr.Not(self.mgr.And(lhs, self.mgr.Not(rhs)))
         r2 = self.mgr.Not(self.mgr.And(rhs, self.mgr.Not(lhs)))
         return self.mgr.And(r1, r2)
 
-    def walk_implies(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_implies(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a -> b = !(a & !b)"""
         lhs, rhs = args
         return self.mgr.Not(self.mgr.And(lhs, self.mgr.Not(rhs)))
 
-    def walk_ite(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_ite(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """This rewrites only boolean ITE, not theory ones.
 
         x ? a: b  = (x -> a) & (!x -> b) = !(x & !a) & !(!x & !b)
@@ -858,7 +863,7 @@ class TimesDistributor(IdentityDagWalker):
 
     def __init__(
         self,
-        env: Optional["pysmt.environment.Environment"] = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         IdentityDagWalker.__init__(
@@ -870,7 +875,7 @@ class TimesDistributor(IdentityDagWalker):
         self.iminus_one = self.env.formula_manager.Int(-1)
         self.get_type = self.env.stc.get_type
 
-    def walk_times(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_times(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """
         From (x + 1) * (y - 1) * p * (m + (7 - p))
         Create [[x, 1], [y, -1*1], [p], [m, 7, -1*p]]
@@ -894,7 +899,7 @@ class TimesDistributor(IdentityDagWalker):
         res = self.Plus(self.Times(p) for p in product(*flat_args))
         return res
 
-    def walk_plus(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_plus(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         new_args: list[FNode] = []
         for a in args:
             if a.is_plus():
@@ -903,7 +908,7 @@ class TimesDistributor(IdentityDagWalker):
                 new_args.append(a)
         return self.Plus(new_args)
 
-    def walk_minus(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_minus(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         expr_type = self.get_type(formula)
         if expr_type.is_real_type():
             minus_one = self.rminus_one
@@ -923,7 +928,7 @@ class TimesDistributor(IdentityDagWalker):
 
 
 class Ackermannizer(IdentityDagWalker):
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: Environment | None = None):
         IdentityDagWalker.__init__(self, environment)
         # funs_to_args keeps for every function symbol f,
         # a set of lists of arguments.
@@ -989,7 +994,7 @@ class Ackermannizer(IdentityDagWalker):
     def _fill_maps_and_sub(self, formula: FNode) -> FNode:
         return self.walk(formula)
 
-    def walk_function(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_function(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         try:
             ack_symbol = self._terms_dict[formula]
         except KeyError:
@@ -1002,7 +1007,7 @@ class Ackermannizer(IdentityDagWalker):
         assert formula.is_function_application()
         if formula not in self._terms_dict:
             const_type = cast(
-                types._FunctionType, formula.function_name().symbol_type()
+                "types._FunctionType", formula.function_name().symbol_type()
             ).return_type
             sym = self.mgr.FreshSymbol(typename=const_type, template="ack%d")
             self._terms_dict[formula] = sym
@@ -1079,37 +1084,31 @@ class DisjointSet:
 # EOC DisjointSet
 
 
-def nnf(
-    formula: FNode, environment: Optional["pysmt.environment.Environment"] = None
-) -> FNode:
+def nnf(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in NNF"""
     nnfizer = NNFizer(environment)
     return nnfizer.convert(formula)
 
 
-def cnf(formula, environment: Optional["pysmt.environment.Environment"] = None):
+def cnf(formula, environment: Environment | None = None):
     """Converts the given formula in CNF represented as a formula"""
     cnfizer = CNFizer(environment)
     return cnfizer.convert_as_formula(formula)
 
 
-def cnf_as_set(formula, environment: Optional["pysmt.environment.Environment"] = None):
+def cnf_as_set(formula, environment: Environment | None = None):
     """Converts the given formula in CNF represented as a set of sets"""
     cnfizer = CNFizer(environment)
     return cnfizer.convert(formula)
 
 
-def prenex_normal_form(
-    formula: FNode, environment: Optional["pysmt.environment.Environment"] = None
-) -> FNode:
+def prenex_normal_form(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in Prenex Normal Form"""
     normalizer = PrenexNormalizer(environment)
     return normalizer.normalize(formula)
 
 
-def aig(
-    formula: FNode, environment: Optional["pysmt.environment.Environment"] = None
-) -> FNode:
+def aig(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in AIG"""
     aiger = AIGer(environment)
     return aiger.convert(formula)
@@ -1153,7 +1152,7 @@ def disjunctive_partition(formula: FNode) -> Iterator[FNode]:
 
 def propagate_toplevel(
     formula: FNode,
-    env: Optional["pysmt.environment.Environment"] = None,
+    env: Environment | None = None,
     do_simplify: bool = True,
     preserve_equivalence: bool = True,
 ) -> FNode:

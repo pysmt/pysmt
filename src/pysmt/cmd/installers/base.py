@@ -11,6 +11,8 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+from __future__ import annotations
+
 import importlib.metadata
 import importlib.util
 import os
@@ -28,6 +30,7 @@ from contextlib import contextmanager
 from urllib.error import HTTPError, URLError
 
 from pysmt.exceptions import PysmtException
+from pysmt.utils import assert_not_none
 
 
 @contextmanager
@@ -59,12 +62,14 @@ class SolverInstaller:
 
         self.trials_404 = 3
 
-        self.base_dir = os.path.join(self.install_dir, self.SOLVER)
+        self.base_dir = os.path.join(self.install_dir, assert_not_none(self.SOLVER))
         if not os.path.exists(self.base_dir):
             os.mkdir(self.base_dir)
 
         self.native_link = native_link
         self.archive_name = archive_name
+        self.archive_path: str | None
+        self.extract_path: str | None
         if self.archive_name is not None:
             self.archive_path = os.path.join(self.base_dir, self.archive_name)
             if self.archive_path.endswith(".tar.gz"):

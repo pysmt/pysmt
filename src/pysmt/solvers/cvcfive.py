@@ -15,21 +15,20 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable
-from typing import Any
+from __future__ import annotations
 
-from pysmt.environment import Environment
+from typing import TYPE_CHECKING, Any
+
 from pysmt.exceptions import SolverAPINotFound
-from pysmt.fnode import FNode
 from pysmt.logics import Logic
 from pysmt.typing import PySMTType, _ArrayType, _BVType, _FunctionType
 
 try:
-    import cvc5  # type: ignore[import]
+    import cvc5
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
-from cvc5 import Kind  # type: ignore[import]
+from cvc5 import Kind
 
 import pysmt.typing as types
 from pysmt.constants import Fraction, is_pysmt_integer
@@ -44,7 +43,14 @@ from pysmt.logics import ALIA, AUFLIA, AUFLIRA, AUFNIRA, PYSMT_LOGICS
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.smtlib import SmtLibBasicSolver
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
+from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class CVC5Options(SolverOptions):
@@ -62,7 +68,7 @@ class CVC5Options(SolverOptions):
         except BaseException as ex:
             raise PysmtValueError(f"Error setting the option '{name}={value}'") from ex
 
-    def __call__(self, solver: "CVC5Solver"):
+    def __call__(self, solver: CVC5Solver):
         if solver.logic_name == "QF_SLIA":
             self._set_option(solver.cvc5_solver, "strings-exp", "true")
 
@@ -114,7 +120,7 @@ class CVC5Solver(SmtLibBasicSolver):
     def __init__(self, environment: Environment, logic: Logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
         self.cvc5_solver = cvc5.Solver()
-        self.declarations = None
+        self.declarations: set[FNode] | None = None
         self.logic_name = str(logic)
         if self.logic_name.endswith("*"):
             # Const-array extension (pySMT-internal suffix)
@@ -197,10 +203,11 @@ class CVC5Solver(SmtLibBasicSolver):
         return
 
     def print_model(self, name_filter=None):
+        declarations = assert_not_none(self.declarations)
         if name_filter is None:
-            var_set = self.declarations
+            var_set: Iterable[FNode] = declarations
         else:
-            var_set = (var for var in self.declarations if name_filter(var))
+            var_set = (var for var in declarations if name_filter(var))
         for var in var_set:
             print("%s = %s", (var.symbol_name(), self.get_value(var)))
         return
@@ -233,7 +240,7 @@ class CVC5Solver(SmtLibBasicSolver):
 
 
 class CVC5Converter(Converter, DagWalker):
-    def __init__(self, environment: Environment, parent_solver: "CVC5Solver"):
+    def __init__(self, environment: Environment, parent_solver: CVC5Solver):
         DagWalker.__init__(self, environment)
 
         self.parent_solver = parent_solver
@@ -297,22 +304,28 @@ class CVC5Converter(Converter, DagWalker):
     def convert(self, formula: FNode) -> cvc5.Term:
         return self.walk(formula)
 
-    def walk_and(self, formula: FNode, args: list[cvc5.Term], **kwargs) -> cvc5.Term:
+    def walk_and(
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
+    ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.AND, *args)
 
     def walk_or(self, formula, args, **kwargs):
         return self.cvc5_solver.mkTerm(Kind.OR, *args)
 
-    def walk_not(self, formula: FNode, args: list[cvc5.Term], **kwargs) -> cvc5.Term:
+    def walk_not(
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
+    ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.NOT, *args)
 
-    def walk_symbol(self, formula: FNode, args: list[Any], **kwargs) -> cvc5.Term:
+    def walk_symbol(self, formula: FNode, args: Sequence[Any], **kwargs) -> cvc5.Term:
         # pylint: disable=unused-argument
         if formula not in self.declared_vars:
             self.declare_variable(formula)
         return self.declared_vars[formula]
 
-    def walk_iff(self, formula: FNode, args: list[cvc5.Term], **kwargs) -> cvc5.Term:
+    def walk_iff(
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
+    ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.EQUAL, args[0], args[1])
 
     def walk_implies(self, formula, args, **kwargs):
@@ -321,7 +334,7 @@ class CVC5Converter(Converter, DagWalker):
     def walk_le(self, formula, args, **kwargs):
         return self.cvc5_solver.mkTerm(Kind.LEQ, args[0], args[1])
 
-    def walk_lt(self, formula: FNode, args: list[cvc5.Term], **kwargs) -> cvc5.Term:
+    def walk_lt(self, formula: FNode, args: Sequence[cvc5.Term], **kwargs) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.LT, args[0], args[1])
 
     def walk_ite(self, formula, args, **kwargs):
@@ -377,7 +390,9 @@ class CVC5Converter(Converter, DagWalker):
     def walk_minus(self, formula, args, **kwargs):
         return self.cvc5_solver.mkTerm(Kind.SUB, args[0], args[1])
 
-    def walk_equals(self, formula: FNode, args: list[cvc5.Term], **kwargs) -> cvc5.Term:
+    def walk_equals(
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
+    ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.EQUAL, args[0], args[1])
 
     def walk_times(self, formula, args, **kwargs):
@@ -508,61 +523,63 @@ class CVC5Converter(Converter, DagWalker):
     def walk_bv_ashr(self, formula, args, **kwargs):
         return self.cvc5_solver.mkTerm(Kind.BITVECTOR_ASHR, args[0], args[1])
 
-    def walk_str_constant(self, formula: FNode, args: list[Any], **kwargs) -> cvc5.Term:
+    def walk_str_constant(
+        self, formula: FNode, args: Sequence[Any], **kwargs
+    ) -> cvc5.Term:
         return self.cvc5_solver.mkString(formula.constant_value())
 
     def walk_str_length(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_LENGTH, args[0])
 
     def walk_str_concat(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_CONCAT, *args)
 
     def walk_str_contains(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_CONTAINS, args[0], args[1])
 
     def walk_str_indexof(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_INDEXOF, args[0], args[1], args[2])
 
     def walk_str_replace(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_REPLACE, args[0], args[1], args[2])
 
     def walk_str_substr(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_SUBSTR, args[0], args[1], args[2])
 
     def walk_str_prefixof(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_PREFIX, args[0], args[1])
 
     def walk_str_suffixof(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_SUFFIX, args[0], args[1])
 
     def walk_str_to_int(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_TO_INT, args[0])
 
     def walk_int_to_str(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_FROM_INT, args[0])
 
     def walk_str_charat(
-        self, formula: FNode, args: list[cvc5.Term], **kwargs
+        self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
         return self.cvc5_solver.mkTerm(Kind.STRING_CHARAT, args[0], args[1])
 

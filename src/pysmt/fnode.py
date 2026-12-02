@@ -17,15 +17,15 @@
 #
 """FNode are the building blocks of formulae."""
 
-import collections
-from collections.abc import Callable
+from __future__ import annotations
+
 from fractions import Fraction
-from typing import Union, cast
+from typing import TYPE_CHECKING, Any, NamedTuple, Union, cast
 
 import pysmt
 import pysmt.smtlib
 import pysmt.typing as types
-from pysmt.constants import is_python_integer
+from pysmt.constants import Numeral, is_python_integer
 from pysmt.decorators import assert_infix_enabled, deprecated
 from pysmt.exceptions import PysmtModeError, PysmtValueError, UnsupportedOperatorError
 from pysmt.operators import (
@@ -95,7 +95,23 @@ from pysmt.operators import (
 from pysmt.typing import BOOL, INT, REAL, STRING, BVType, PySMTType
 from pysmt.utils import twos_complement
 
-FNodeContent = collections.namedtuple("FNodeContent", ["node_type", "args", "payload"])
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.constants import ConstantValue
+    from pysmt.environment import Environment
+    from pysmt.formula import FormulaManager
+    from pysmt.substituter import FunctionInterpretation
+
+
+class FNodeContent(NamedTuple):
+    node_type: int
+    args: tuple[FNode, ...]
+    payload: Any
+
+
+# Infix operators convert Python constants to constants of the other operand's sort
+_InfixOperand = Union["FNode", int, float, Fraction]
 
 
 class FNode:
@@ -118,7 +134,7 @@ class FNode:
 
     __slots__ = ["_content", "_node_id"]
 
-    def __init__(self, content: "FNodeContent", node_id: int):
+    def __init__(self, content: FNodeContent, node_id: int):
         self._content = content
         self._node_id = node_id
 
@@ -136,32 +152,31 @@ class FNode:
     def node_type(self) -> int:
         return self._content.node_type
 
-    def args(self) -> tuple["FNode", ...]:
+    def args(self) -> tuple[FNode, ...]:
         """Returns the subformulae."""
         return self._content.args
 
-    def arg(self, idx: int) -> "FNode":
+    def arg(self, idx: int) -> FNode:
         """Return the given subformula at the given position."""
         return self._content.args[idx]
 
-    def get_free_variables(self) -> frozenset["FNode"]:
+    def get_free_variables(self) -> frozenset[FNode]:
         """Return the set of Symbols that are free in the formula."""
         return _env().fvo.get_free_variables(self)
 
-    def get_atoms(self) -> frozenset["FNode"]:
+    def get_atoms(self) -> frozenset[FNode]:
         """Return the set of atoms appearing in the formula."""
         return _env().ao.get_atoms(self)
 
-    def simplify(self) -> "FNode":
+    def simplify(self) -> FNode:
         """Return a simplified version of the formula."""
         return _env().simplifier.simplify(self)
 
     def substitute(
         self,
-        subs: dict["FNode", "FNode"] | None = None,
-        interpretations: dict["FNode", "pysmt.substituter.FunctionInterpretation"]
-        | None = None,
-    ) -> "FNode":
+        subs: dict[FNode, FNode] | None = None,
+        interpretations: dict[FNode, FunctionInterpretation] | None = None,
+    ) -> FNode:
         """Return a formula in which subformula have been substituted.
 
         subs is a dictionary mapping terms to be substituted with their
@@ -221,7 +236,7 @@ class FNode:
             if _type.is_bv_type():
                 if self.node_type() != BV_CONSTANT:
                     return False
-                if self._content.payload[1] != cast(types._BVType, _type).width:
+                if self._content.payload[1] != cast("types._BVType", _type).width:
                     return False
 
         return value is None or value == self.constant_value()
@@ -523,16 +538,16 @@ class FNode:
     def bv_width(self) -> int:
         """Return the BV width of the formula."""
         if self.is_bv_constant():
-            return self._content.payload[1]
+            return cast("int", self._content.payload[1])
         elif self.is_symbol():
             assert self.symbol_type().is_bv_type()
-            return cast(types._BVType, self.symbol_type()).width
+            return cast("types._BVType", self.symbol_type()).width
         elif self.is_function_application():
             # Return width defined in the declaration
             return cast(
-                types._BVType,
+                "types._BVType",
                 cast(
-                    types._FunctionType, self.function_name().symbol_type()
+                    "types._FunctionType", self.function_name().symbol_type()
                 ).return_type,
             ).width
         elif self.is_ite():
@@ -543,31 +558,31 @@ class FNode:
         elif self.is_select():
             # This must be a select over an array with BV value type
             ty = self.arg(0).get_type()
-            return cast(types._BVType, cast(types._ArrayType, ty).elem_type).width
+            return cast("types._BVType", cast("types._ArrayType", ty).elem_type).width
         else:
             # BV Operator
             assert self.is_bv_op(), f"Unsupported method bv_width on {self}"
-            return self._content.payload[0]
+            return cast("int", self._content.payload[0])
 
     def bv_extract_start(self) -> int:
         """Return the starting index for BVExtract."""
         assert self.is_bv_extract()
-        return self._content.payload[1]
+        return cast("int", self._content.payload[1])
 
     def bv_extract_end(self) -> int:
         """Return the ending index for BVExtract."""
         assert self.is_bv_extract()
-        return self._content.payload[2]
+        return cast("int", self._content.payload[2])
 
     def bv_rotation_step(self) -> int:
         """Return the rotation step for BVRor and BVRol."""
         assert self.is_bv_ror() or self.is_bv_rol()
-        return self._content.payload[1]
+        return cast("int", self._content.payload[1])
 
     def bv_extend_step(self) -> int:
         """Return the extension step for BVZext and BVSext."""
         assert self.is_bv_zext() or self.is_bv_sext()
-        return self._content.payload[1]
+        return cast("int", self._content.payload[1])
 
     def __str__(self) -> str:
         return self.serialize(threshold=5)
@@ -584,7 +599,7 @@ class FNode:
         """
         return _env().serializer.serialize(self, threshold=threshold)
 
-    def to_smtlib(self, daggify: bool = True):
+    def to_smtlib(self, daggify: bool = True) -> str:
         """Returns a Smt-Lib string representation of the formula.
 
         The daggify parameter can be used to switch from a linear-size
@@ -613,19 +628,46 @@ class FNode:
     def symbol_type(self) -> PySMTType:
         """Return the type of the Symbol."""
         assert self.is_symbol()
-        return self._content.payload[1]
+        return cast("PySMTType", self._content.payload[1])
 
     def symbol_name(self) -> str:
         """Return the name of the Symbol."""
         assert self.is_symbol()
-        return self._content.payload[0]
+        return cast("str", self._content.payload[0])
 
-    def constant_value(self) -> str | bool | Fraction | int:
-        """Return the value of the Constant."""
+    def constant_value(self) -> ConstantValue:
+        """Return the value of the Constant.
+
+        The per-sort accessors (e.g. int_constant_value) have precise types.
+        """
         assert self.is_constant(), f"{self!s} is not a constant"
         if self.node_type() == BV_CONSTANT:
-            return self._content.payload[0]
-        return self._content.payload
+            return cast("int", self._content.payload[0])
+        return cast("ConstantValue", self._content.payload)
+
+    def bool_constant_value(self) -> bool:
+        """Return the value of the Boolean constant."""
+        if self.node_type() != BOOL_CONSTANT:
+            raise PysmtValueError(f"{self!s} is not a Boolean constant")
+        return cast("bool", self.constant_value())
+
+    def int_constant_value(self) -> int:
+        """Return the value of the Integer constant (an mpz with gmpy2)."""
+        if self.node_type() != INT_CONSTANT:
+            raise PysmtValueError(f"{self!s} is not an Integer constant")
+        return cast("int", self.constant_value())
+
+    def real_constant_value(self) -> Fraction:
+        """Return the value of the Real constant (an mpq with gmpy2)."""
+        if self.node_type() != REAL_CONSTANT:
+            raise PysmtValueError(f"{self!s} is not a Real constant")
+        return cast("Fraction", self.constant_value())
+
+    def string_constant_value(self) -> str:
+        """Return the value of the String constant."""
+        if self.node_type() != STR_CONSTANT:
+            raise PysmtValueError(f"{self!s} is not a String constant")
+        return cast("str", self.constant_value())
 
     def constant_type(self) -> PySMTType:
         """Return the type of the Constant."""
@@ -651,13 +693,13 @@ class FNode:
         """Return the unsigned value encoded by the BitVector."""
         if self.node_type() != BV_CONSTANT:
             raise PysmtValueError(f"{self!s} is not a BV constant")
-        return cast(int, self.constant_value())
+        return cast("int", self.constant_value())
 
     def bv_signed_value(self) -> int:
         """Return the signed value encoded by the BitVector."""
         if self.node_type() != BV_CONSTANT:
             raise PysmtValueError(f"{self!s} is not a BV constant")
-        return twos_complement(cast(int, self.constant_value()), self.bv_width())
+        return twos_complement(cast("int", self.constant_value()), self.bv_width())
 
     def bv_str(self, fmt: str = "b") -> str:
         """Return a string representation of the BitVector.
@@ -692,9 +734,9 @@ class FNode:
 
     def array_value_index_type(self) -> PySMTType:
         assert self.is_array_value()
-        return self._content.payload
+        return cast("PySMTType", self._content.payload)
 
-    def array_value_get(self, index: "FNode") -> "FNode":
+    def array_value_get(self, index: FNode) -> FNode:
         """Returns the value of this Array Value at the given index. The
         index must be a constant of the correct type.
 
@@ -722,33 +764,37 @@ class FNode:
                 start = pivot + 1
         return self.array_value_default()
 
-    def array_value_assigned_values_map(self) -> dict["FNode", "FNode"]:
+    def array_value_assigned_values_map(self) -> dict[FNode, FNode]:
         args = self.args()
         return dict(zip(args[1::2], args[2::2], strict=True))
 
-    def array_value_default(self) -> "FNode":
+    def array_value_default(self) -> FNode:
         return self.args()[0]
 
-    def function_name(self) -> "FNode":
+    def function_name(self) -> FNode:
         """Return the Function name."""
         assert self.is_function_application()
-        return self._content.payload
+        return cast("FNode", self._content.payload)
 
-    def quantifier_vars(self) -> tuple["FNode", ...]:
+    def quantifier_vars(self) -> tuple[FNode, ...]:
         """Return the list of quantified variables."""
         assert self.is_quantifier()
-        return self._content.payload
+        return cast("tuple[FNode, ...]", self._content.payload)
 
     def algebraic_approx_value(self, precision: int = 10) -> Fraction:
         value = self.constant_value()
-        approx = value.approx(precision)  # type: ignore [union-attr]
-        return approx.as_fraction()
+        assert isinstance(value, Numeral), f"{self!s} is not an algebraic constant"
+        approx = value.approx(precision)
+        return cast("Fraction", approx.as_fraction())
 
     # Infix Notation
     @assert_infix_enabled
     def _apply_infix(
-        self, right: "FNode", function: Callable, bv_function: Callable | None = None
-    ) -> "FNode":
+        self,
+        right: _InfixOperand,
+        function: Callable[[FNode, FNode], FNode] | None,
+        bv_function: Callable[[FNode, FNode], FNode] | None = None,
+    ) -> FNode:
         # Default bv_function to function
         if bv_function is None:
             bv_function = function
@@ -756,238 +802,241 @@ class FNode:
         right = self._infix_prepare_arg(right, self.get_type())
         if self.get_type().is_bv_type():
             return bv_function(self, right)
-        return function(self, right)
+        # function is None for the BV-only operators (<<, >>, %) and fails on other sorts
+        return cast("Callable[[FNode, FNode], FNode]", function)(self, right)
 
     @assert_infix_enabled
-    def _infix_prepare_arg(self, arg: "FNode", expected_type: PySMTType) -> "FNode":
+    def _infix_prepare_arg(self, arg: _InfixOperand, expected_type: PySMTType) -> FNode:
         mgr = _mgr()
         if isinstance(arg, FNode):
             return arg
+        # The constructors below check the Python type of arg at runtime
+        value: Any = arg
 
         # BVs
-        if expected_type.is_bv_type():
-            return mgr.BV(arg, width=expected_type.width)
+        if types.is_bv_type(expected_type):
+            return mgr.BV(value, width=expected_type.width)
         # Boolean, Integer and Arithmetic
         elif expected_type.is_bool_type():
-            return mgr.Bool(arg)
+            return mgr.Bool(value)
         elif expected_type.is_int_type():
-            return mgr.Int(arg)
+            return mgr.Int(value)
         elif expected_type.is_real_type():
-            return mgr.Real(arg)
+            return mgr.Real(value)
         else:
             raise PysmtValueError(f"Unsupported value '{arg!s}' in infix operator")
 
-    def Implies(self, right: "FNode") -> "FNode":
+    def Implies(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Implies)
 
-    def Iff(self, right: "FNode") -> "FNode":
+    def Iff(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Iff)
 
-    def Equals(self, right: "FNode") -> "FNode":
+    def Equals(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Equals)
 
-    def NotEquals(self, right: "FNode") -> "FNode":
+    def NotEquals(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().NotEquals)
 
     @assert_infix_enabled
-    def Ite(self, then_: "FNode", else_: "FNode") -> "FNode":
+    def Ite(self, then_: FNode, else_: FNode) -> FNode:
         if isinstance(then_, FNode) and isinstance(else_, FNode):
             return _mgr().Ite(self, then_, else_)
         else:
             raise PysmtModeError("Cannot infix ITE with implicit argument types.")
 
-    def And(self, right: "FNode") -> "FNode":
+    def And(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().And)
 
-    def Or(self, right: "FNode") -> "FNode":
+    def Or(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Or)
 
     # BV
-    def BVAnd(self, right: "FNode") -> "FNode":
+    def BVAnd(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVAnd)
 
-    def BVAdd(self, right: "FNode") -> "FNode":
+    def BVAdd(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVAdd)
 
-    def BVAShr(self, right: "FNode") -> "FNode":
+    def BVAShr(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVAShr)
 
-    def BVComp(self, right: "FNode") -> "FNode":
+    def BVComp(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVComp)
 
-    def BVConcat(self, right: "FNode") -> "FNode":
+    def BVConcat(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVConcat)
 
-    def BVExtract(self, start: int, stop: int) -> "FNode":
+    def BVExtract(self, start: int, stop: int) -> FNode:
         return _mgr().BVExtract(self, start, stop)
 
-    def BVLShl(self, right: "FNode") -> "FNode":
+    def BVLShl(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVLShl)
 
-    def BVLShr(self, right: "FNode") -> "FNode":
+    def BVLShr(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVLShr)
 
-    def BVMul(self, right: "FNode") -> "FNode":
+    def BVMul(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVMul)
 
-    def BVNand(self, right: "FNode") -> "FNode":
+    def BVNand(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVNand)
 
-    def BVNor(self, right: "FNode") -> "FNode":
+    def BVNor(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVNor)
 
-    def BVOr(self, right: "FNode") -> "FNode":
+    def BVOr(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVOr)
 
-    def BVRepeat(self, count: int) -> "FNode":
+    def BVRepeat(self, count: int) -> FNode:
         return _mgr().BVRepeat(self, count)
 
-    def BVRol(self, steps: int) -> "FNode":
+    def BVRol(self, steps: int) -> FNode:
         return _mgr().BVRol(self, steps)
 
-    def BVRor(self, steps: int) -> "FNode":
+    def BVRor(self, steps: int) -> FNode:
         return _mgr().BVRor(self, steps)
 
-    def BVSDiv(self, right: "FNode") -> "FNode":
+    def BVSDiv(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSDiv)
 
-    def BVSExt(self, increase: int) -> "FNode":
+    def BVSExt(self, increase: int) -> FNode:
         return _mgr().BVSExt(self, increase)
 
-    def BVSGE(self, right: "FNode") -> "FNode":
+    def BVSGE(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSGE)
 
-    def BVSGT(self, right: "FNode") -> "FNode":
+    def BVSGT(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSGT)
 
-    def BVSLE(self, right: "FNode") -> "FNode":
+    def BVSLE(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSLE)
 
-    def BVSLT(self, right: "FNode") -> "FNode":
+    def BVSLT(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSLT)
 
-    def BVSub(self, right: "FNode") -> "FNode":
+    def BVSub(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSub)
 
-    def BVSMod(self, right: "FNode") -> "FNode":
+    def BVSMod(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSMod)
 
-    def BVSRem(self, right: "FNode") -> "FNode":
+    def BVSRem(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVSRem)
 
-    def BVUDiv(self, right: "FNode") -> "FNode":
+    def BVUDiv(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVUDiv)
 
-    def BVUGE(self, right: "FNode") -> "FNode":
+    def BVUGE(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVUGE)
 
-    def BVUGT(self, right: "FNode") -> "FNode":
+    def BVUGT(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVUGT)
 
-    def BVULE(self, right: "FNode") -> "FNode":
+    def BVULE(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVULE)
 
-    def BVULT(self, right: "FNode") -> "FNode":
+    def BVULT(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVULT)
 
-    def BVURem(self, right: "FNode") -> "FNode":
+    def BVURem(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVURem)
 
-    def BVXor(self, right: "FNode") -> "FNode":
+    def BVXor(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVXor)
 
-    def BVXnor(self, right: "FNode") -> "FNode":
+    def BVXnor(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().BVXnor)
 
-    def BVZExt(self, increase: int) -> "FNode":
+    def BVZExt(self, increase: int) -> FNode:
         return _mgr().BVZExt(self, increase)
 
     # Arrays
-    def Select(self, index: "FNode") -> "FNode":
+    def Select(self, index: FNode) -> FNode:
         return _mgr().Select(self, index)
 
-    def Store(self, index: "FNode", value: "FNode") -> "FNode":
+    def Store(self, index: FNode, value: FNode) -> FNode:
         return _mgr().Store(self, index, value)
 
     #
     # Infix operators
     #
-    def __add__(self, right: "FNode") -> "FNode":
+    def __add__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Plus, _mgr().BVAdd)
 
-    def __radd__(self, right: "FNode") -> "FNode":
+    def __radd__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Plus, _mgr().BVAdd)
 
-    def __sub__(self, right: "FNode") -> "FNode":
+    def __sub__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Minus, _mgr().BVSub)
 
-    def __rsub__(self, left: Union["FNode", int]) -> "FNode":
+    def __rsub__(self, left: _InfixOperand) -> FNode:
         # Swap operators to perform right-subtract
         # For BVs we might need to build the BV constant
         if self.get_type().is_bv_type():
             if is_python_integer(left):
-                left = _mgr().BV(cast(int, left), width=self.bv_width())
+                left = _mgr().BV(cast("int", left), width=self.bv_width())
             assert isinstance(left, FNode), "Wrong typing"
             return left._apply_infix(self, _mgr().BVSub)
         # (x - y) = (-y + x)
         minus_self = -self
         return minus_self._apply_infix(left, _mgr().Plus)
 
-    def __mul__(self, right: "FNode") -> "FNode":
+    def __mul__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Times, _mgr().BVMul)
 
-    def __rmul__(self, right: "FNode") -> "FNode":
+    def __rmul__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Times, _mgr().BVMul)
 
-    def __div__(self, right: "FNode") -> "FNode":
+    def __div__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().Div, _mgr().BVUDiv)
 
-    def __truediv__(self, right: "FNode") -> "FNode":
+    def __truediv__(self, right: _InfixOperand) -> FNode:
         return self.__div__(right)
 
-    def __gt__(self, right: "FNode") -> "FNode":
+    def __gt__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().GT, _mgr().BVUGT)
 
-    def __ge__(self, right: "FNode") -> "FNode":
+    def __ge__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().GE, _mgr().BVUGE)
 
-    def __lt__(self, right: "FNode") -> "FNode":
+    def __lt__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().LT, _mgr().BVULT)
 
-    def __le__(self, right: "FNode") -> "FNode":
+    def __le__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, _mgr().LE, _mgr().BVULE)
 
-    def __and__(self, other: "FNode") -> "FNode":
+    def __and__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().And, _mgr().BVAnd)
 
-    def __rand__(self, other: "FNode") -> "FNode":
+    def __rand__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().And, _mgr().BVAnd)
 
-    def __or__(self, other: "FNode") -> "FNode":
+    def __or__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().Or, _mgr().BVOr)
 
-    def __ror__(self, other: "FNode") -> "FNode":
+    def __ror__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().Or, _mgr().BVOr)
 
-    def __xor__(self, other: "FNode") -> "FNode":
+    def __xor__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().Xor, _mgr().BVXor)
 
-    def __rxor__(self, other: "FNode") -> "FNode":
+    def __rxor__(self, other: _InfixOperand) -> FNode:
         return self._apply_infix(other, _mgr().Xor, _mgr().BVXor)
 
-    def __neg__(self) -> "FNode":
+    def __neg__(self) -> FNode:
         if self.get_type().is_bv_type():
             return _mgr().BVNeg(self)
         return self._apply_infix(-1, _mgr().Times)
 
     @assert_infix_enabled
-    def __invert__(self) -> "FNode":
+    def __invert__(self) -> FNode:
         if self.get_type().is_bv_type():
             return _mgr().BVNot(self)
         return _mgr().Not(self)
 
     @assert_infix_enabled
-    def __getitem__(self, idx: int | slice) -> "FNode":
+    def __getitem__(self, idx: int | slice) -> FNode:
         if isinstance(idx, slice):
             end = idx.stop
             start = idx.start
@@ -1003,28 +1052,29 @@ class FNode:
             f"Unsupported operation '__getitem__' on '{self!s}'."
         )
 
-    def __lshift__(self, right):
+    def __lshift__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, None, bv_function=_mgr().BVLShl)
 
-    def __rshift__(self, right):
+    def __rshift__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, None, bv_function=_mgr().BVLShr)
 
-    def __mod__(self, right):
+    def __mod__(self, right: _InfixOperand) -> FNode:
         return self._apply_infix(right, None, bv_function=_mgr().BVURem)
 
     @assert_infix_enabled
-    def __call__(self, *args) -> "FNode":
-        if self.is_symbol() and self.symbol_type().is_function_type():
-            param_types = cast(types._FunctionType, self.symbol_type()).param_types
+    def __call__(self, *args: _InfixOperand) -> FNode:
+        ftype = self.symbol_type() if self.is_symbol() else None
+        if ftype is not None and types.is_function_type(ftype):
+            param_types = ftype.param_types
             if len(param_types) != len(args):
                 raise PysmtValueError(
                     "Wrong number of parameters passed in infix 'call' operator"
                 )
-            args = tuple(
+            fargs = tuple(
                 self._infix_prepare_arg(x, t)
                 for x, t in zip(args, param_types, strict=True)
             )
-            return _mgr().Function(self, args)
+            return _mgr().Function(self, fargs)
         else:
             raise PysmtValueError(
                 "Call operator can be applied to symbol types having function type only"
@@ -1034,11 +1084,11 @@ class FNode:
 # EOC FNode
 
 
-def _env() -> "pysmt.environment.Environment":
+def _env() -> Environment:
     """Aux function to obtain the environment."""
     return pysmt.environment.get_env()
 
 
-def _mgr() -> "pysmt.formula.FormulaManager":
+def _mgr() -> FormulaManager:
     """Aux function to obtain the formula manager."""
     return pysmt.environment.get_env().formula_manager

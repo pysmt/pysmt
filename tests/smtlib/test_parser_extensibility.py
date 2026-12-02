@@ -15,15 +15,20 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import collections
 from io import StringIO
+from typing import TYPE_CHECKING, TextIO
 
-from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError, UnknownSmtLibCommandError
-from pysmt.fnode import FNode
 from pysmt.smtlib.parser import SmtLibParser
-from pysmt.smtlib.parser.parser import Tokenizer
 from tests import TestCase, main
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.smtlib.parser.parser import Tokenizer
 
 TS = collections.namedtuple("TS", ["init", "trans"])
 TSFormula = collections.namedtuple("TSFormula", ["formula", "is_init"])
@@ -45,12 +50,12 @@ class TSSmtLibParser(SmtLibParser):
         # Add 'next' function
         self.interpreted["next"] = self._operator_adapter(self._next_var)
 
-    def _cmd_init(self, current: str, tokens: Tokenizer) -> "TSFormula":
+    def _cmd_init(self, current: str, tokens: Tokenizer) -> TSFormula:
         expr = self.get_expression(tokens)
         self.consume_closing(tokens, current)
         return TSFormula(expr, True)
 
-    def _cmd_trans(self, current: str, tokens: Tokenizer) -> "TSFormula":
+    def _cmd_trans(self, current: str, tokens: Tokenizer) -> TSFormula:
         expr = self.get_expression(tokens)
         self.consume_closing(tokens, current)
         return TSFormula(expr, False)
@@ -63,7 +68,7 @@ class TSSmtLibParser(SmtLibParser):
         else:
             raise PysmtValueError("'next' operator can be applied only to symbols")
 
-    def get_ts(self, script: StringIO) -> "TS":
+    def get_ts(self, script: TextIO) -> TS:
         init = self.env.formula_manager.TRUE()
         trans = self.env.formula_manager.TRUE()
 

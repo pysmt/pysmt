@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.constants import Fraction
 from pysmt.exceptions import PysmtTypeError
 from pysmt.logics import QF_LIRA, QF_UFLIRA, UFLIRA

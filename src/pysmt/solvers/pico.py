@@ -15,10 +15,12 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import SolverAPINotFound
 
 try:
-    import picosat  # type: ignore[import]
+    import picosat
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
@@ -30,6 +32,7 @@ from pysmt.exceptions import ConvertExpressionError, PysmtValueError
 from pysmt.rewritings import CNFizer
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.solver import Solver, SolverOptions
+from pysmt.utils import assert_not_none
 
 
 class PicosatOptions(SolverOptions):
@@ -174,9 +177,8 @@ class PicosatSolver(Solver):
 
         self.mgr = environment.formula_manager
         self.pico = picosat.picosat_init()
-        self.converter = None
         self.cnfizer = CNFizer(environment=environment)
-        self.latest_model = None
+        self.latest_model: EagerModel | None = None
         self._var_ids = {}
         self._log_file_handler = None
         # Initialize
@@ -265,7 +267,7 @@ class PicosatSolver(Solver):
     def get_value(self, item):
         if self.latest_model is None:
             self.get_model()
-        return self.latest_model.get_value(item)
+        return assert_not_none(self.latest_model).get_value(item)
 
     def get_model(self):
         assignment = {}

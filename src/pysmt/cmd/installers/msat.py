@@ -12,10 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import os
 
 from pysmt.cmd.installers.base import SolverInstaller, installed_version, pip_install
 from pysmt.exceptions import PysmtException
+from pysmt.utils import assert_not_none
 
 # Inserted before the setup() call of the bindings' setup.py (see patch_setup_py)
 SETUP_PY_PREAMBLE = """\
@@ -44,7 +47,9 @@ class MathSATFamilyInstaller(SolverInstaller):
 
     def __init__(self, **kwargs):
         SolverInstaller.__init__(self, **kwargs)
-        self.python_bindings_dir = os.path.join(self.extract_path, "python")
+        self.python_bindings_dir = os.path.join(
+            assert_not_none(self.extract_path), "python"
+        )
 
     def compile(self):
         self.patch_setup_py()
@@ -58,7 +63,7 @@ class MathSATFamilyInstaller(SolverInstaller):
         path = os.path.join(self.python_bindings_dir, "setup.py")
         with open(path) as f:
             content = f.read()
-        mathsat_dir = os.path.abspath(self.extract_path)
+        mathsat_dir = os.path.abspath(assert_not_none(self.extract_path))
         replacements = [
             # pip may build in a copy of the directory, where '..' is not the archive
             ("MATHSAT_DIR = '..'", f"MATHSAT_DIR = {mathsat_dir!r}"),

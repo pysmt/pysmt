@@ -15,17 +15,16 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable, Iterator
-from fractions import Fraction
+from __future__ import annotations
+
 from typing import (
+    TYPE_CHECKING,
     Any,
-    Optional,
+    NoReturn,
     cast,
 )
 
-import pysmt.formula
 from pysmt.decorators import clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     PysmtTypeError,
     PysmtValueError,
@@ -33,10 +32,29 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     SolverStatusError,
 )
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
 from pysmt.solvers.options import SolverOptions
 from pysmt.typing import BOOL
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator
+    from types import TracebackType
+
+    from pysmt.constants import ConstantValue
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.formula import FormulaManager
+    from pysmt.logics import Logic
+
+
+# SolverOptions is re-exported: the solver modules import it from here
+__all__ = [
+    "Converter",
+    "IncrementalTrackingSolver",
+    "Model",
+    "Solver",
+    "SolverOptions",
+    "UnsatCoreSolver",
+]
 
 
 class Solver:
@@ -48,15 +66,15 @@ class Solver:
     # Class defining options for the Solver
     OptionsClass: type[SolverOptions] | None = None
 
-    def __init__(self, environment: Environment, logic: Logic, **options):
+    def __init__(self, environment: Environment, logic: Logic, **options: Any):
         if logic is None:
             raise PysmtValueError("Cannot provide 'None' as logic")
 
         self.environment = environment
-        self.pending_pop = False
+        self.pending_pop: bool = False
         self.logic = logic
         assert self.OptionsClass is not None
-        self.options = self.OptionsClass(**options)
+        self.options: SolverOptions = self.OptionsClass(**options)
         self._destroyed = False
         self.converter: Converter
 
@@ -94,7 +112,7 @@ class Solver:
         """
         raise NotImplementedError
 
-    def get_model(self) -> Optional["Model"]:
+    def get_model(self) -> Model:
         """Returns an instance of Model that survives the solver instance.
 
         Restrictions: Requires option generate_models to be set to
@@ -125,12 +143,13 @@ class Solver:
             self.add_assertion(formula)
 
             # We do not allow two calls to solve()
-            def solve_error(*args, **kwargs):
+            def solve_error(*args: Any, **kwargs: Any) -> NoReturn:
                 raise SolverStatusError(
                     "Cannot call is_sat twice when incrementality is disable"
                 )
 
             res = self.solve()
+            # Non-incremental solvers solve once: replace the methods on this instance
             self.solve = solve_error  # type: ignore[method-assign]
             self.is_sat = solve_error  # type: ignore[method-assign]
             return res
@@ -196,35 +215,35 @@ class Solver:
             res[f] = v
         return res
 
-    def push(self, levels: int = 1):
+    def push(self, levels: int = 1) -> None:
         """Push the current context of the given number of levels.
 
         :type levels: int
         """
         raise NotImplementedError
 
-    def pop(self, levels: int = 1):
+    def pop(self, levels: int = 1) -> None:
         """Pop the context of the given number of levels.
 
         :type levels: int
         """
         raise NotImplementedError
 
-    def exit(self):
+    def exit(self) -> None:
         """Exits from the solver and closes associated resources."""
         if not self._destroyed:
             self._exit()
             self._destroyed = True
 
-    def _exit(self):
+    def _exit(self) -> None:
         """Exits from the solver and closes associated resources."""
         raise NotImplementedError
 
-    def reset_assertions(self):
+    def reset_assertions(self) -> None:
         """Removes all defined assertions."""
         raise NotImplementedError
 
-    def add_assertion(self, formula: FNode, named: str | None = None):
+    def add_assertion(self, formula: FNode, named: str | None = None) -> None:
         """Add assertion to the solver.
 
         The optional ``named`` argument labels the assertion, so that
@@ -239,11 +258,11 @@ class Solver:
         """
         raise NotImplementedError
 
-    def add_assertions(self, formulae: Iterable[FNode]):
+    def add_assertions(self, formulae: Iterable[FNode]) -> None:
         for formula in formulae:
             self.add_assertion(formula)
 
-    def print_model(self, name_filter: str | None = None):
+    def print_model(self, name_filter: Callable[[FNode], bool] | None = None) -> None:
         """Prints the model (if one exists).
 
         An optional function can be passed, that will be called on each symbol
@@ -258,7 +277,7 @@ class Solver:
         """
         raise NotImplementedError
 
-    def get_py_value(self, formula: FNode) -> str | bool | Fraction | int:
+    def get_py_value(self, formula: FNode) -> ConstantValue:
         """Returns the value of formula as a python type.
 
         E.g., Bool(True) is translated into True.
@@ -268,9 +287,7 @@ class Solver:
         assert res.is_constant()
         return res.constant_value()
 
-    def get_py_values(
-        self, formulae: Iterable[FNode]
-    ) -> dict[FNode, str | bool | Fraction | int]:
+    def get_py_values(self, formulae: Iterable[FNode]) -> dict[FNode, ConstantValue]:
         """Returns the values of the formulae as python types.
 
         Returns a dictionary mapping each formula to its python value.
@@ -281,11 +298,16 @@ class Solver:
             res[f] = v
         return res
 
-    def __enter__(self) -> "Solver":
+    def __enter__(self) -> Solver:
         """Manages entering a Context (i.e., with statement)"""
         return self
 
-    def __exit__(self, exc_type: None, exc_val: None, exc_tb: None):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         """Manages exiting from Context (i.e., with statement)
 
         The default behaviour is "close" the solver by calling the
@@ -293,7 +315,7 @@ class Solver:
         """
         self.exit()
 
-    def _assert_no_function_type(self, item: FNode):
+    def _assert_no_function_type(self, item: FNode) -> None:
         """Enforces that argument 'item' cannot be a FunctionType.
 
         Raises TypeError.
@@ -301,7 +323,7 @@ class Solver:
         if item.is_symbol() and item.symbol_type().is_function_type():
             raise PysmtTypeError("Cannot call get_value() on a FunctionType")
 
-    def _assert_is_boolean(self, formula: FNode):
+    def _assert_is_boolean(self, formula: FNode) -> None:
         """Enforces that argument 'formula' is of type Boolean.
 
         Raises TypeError.
@@ -332,23 +354,23 @@ class IncrementalTrackingSolver(Solver):
     self.assertions list.
     """
 
-    def __init__(self, environment: Environment, logic: Logic, **options):
+    def __init__(self, environment: Environment, logic: Logic, **options: Any):
         """See py:func:`Solver.__init__()`."""
         Solver.__init__(self, environment, logic, **options)
 
-        self._last_result: str | None = None
+        self._last_result: bool | str | None = None
         self._last_command: str | None = None
 
-        self._assertion_stack: list[FNode] = []
+        self._assertion_stack: list[Any] = []
         self._backtrack_points: list[int] = []
 
     @property
-    def last_command(self):
+    def last_command(self) -> str | None:
         """Returns the name of the last executed command"""
         return self._last_command
 
     @property
-    def last_result(self):
+    def last_result(self) -> bool | str | None:
         """Returns the result of the last call to solve().
 
         Returns True, False or "unknown": the last result of the last
@@ -359,7 +381,7 @@ class IncrementalTrackingSolver(Solver):
 
     @property
     @clear_pending_pop
-    def assertions(self):
+    def assertions(self) -> list[Any]:
         """Returns the list of assertions that are still in the solver.
 
         Returns the list of results of calls to _add_assertion() that
@@ -367,15 +389,16 @@ class IncrementalTrackingSolver(Solver):
         """
         return self._assertion_stack
 
-    def _reset_assertions(self):
+    def _reset_assertions(self) -> None:
         raise NotImplementedError
 
-    def reset_assertions(self):
+    def reset_assertions(self) -> None:
         self._reset_assertions()
         self._assertion_stack = []
         self._last_command = "reset_assertions"
 
-    def _add_assertion(self, formula, named=None) -> FNode:
+    # Any: MathSAT also tracks the name and the label of named assertions
+    def _add_assertion(self, formula: FNode, named: str | None = None) -> Any:
         """Assert the formula in the solver.
 
         This must return the asserted formula (as an FNode) exactly as
@@ -387,12 +410,12 @@ class IncrementalTrackingSolver(Solver):
         """
         raise NotImplementedError
 
-    def add_assertion(self, formula: FNode, named: str | None = None):
+    def add_assertion(self, formula: FNode, named: str | None = None) -> None:
         tracked = self._add_assertion(formula, named=named)
         self._assertion_stack.append(tracked)
         self._last_command = "assert"
 
-    def _solve(self, assumptions=None):
+    def _solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         raise NotImplementedError
 
     def solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
@@ -407,20 +430,20 @@ class IncrementalTrackingSolver(Solver):
         finally:
             self._last_command = "solve"
 
-    def _push(self, levels: int = 1):
+    def _push(self, levels: int = 1) -> None:
         raise NotImplementedError
 
-    def push(self, levels: int = 1):
+    def push(self, levels: int = 1) -> None:
         self._push(levels=levels)
         point = len(self._assertion_stack)
         for _ in range(levels):
             self._backtrack_points.append(point)
         self._last_command = "push"
 
-    def _pop(self, levels: int = 1):
+    def _pop(self, levels: int = 1) -> None:
         raise NotImplementedError
 
-    def pop(self, levels: int = 1):
+    def pop(self, levels: int = 1) -> None:
         self._pop(levels=levels)
         for _ in range(levels):
             point = self._backtrack_points.pop()
@@ -433,7 +456,14 @@ class UnsatCoreSolver(Solver):
 
     UNSAT_CORE_SUPPORT = True
 
-    def _check_unsat_core_config(self):
+    if TYPE_CHECKING:
+        # Provided by IncrementalTrackingSolver, which every unsat-core solver extends
+        @property
+        def last_result(self) -> bool | str | None: ...
+        @property
+        def last_command(self) -> str | None: ...
+
+    def _check_unsat_core_config(self) -> None:
         if self.options.unsat_cores_mode is None:
             raise SolverNotConfiguredForUnsatCoresError
 
@@ -479,8 +509,8 @@ class UnsatCoreSolver(Solver):
         """
         raise NotImplementedError
 
-    def __enter__(self) -> "UnsatCoreSolver":
-        return cast(UnsatCoreSolver, super().__enter__())
+    def __enter__(self) -> UnsatCoreSolver:
+        return cast("UnsatCoreSolver", super().__enter__())
 
 
 class Model:
@@ -493,7 +523,8 @@ class Model:
 
     def __init__(self, environment: Environment):
         self.environment = environment
-        self._converter = None
+        # Any: each model keeps the converter of its solver, EagerModel keeps None
+        self._converter: Any = None
 
     def get_value(self, formula: FNode, model_completion: bool = True) -> FNode:
         """Returns the value of formula in the current model (if one exists).
@@ -521,7 +552,7 @@ class Model:
 
     def get_py_value(
         self, formula: FNode, model_completion: bool = True
-    ) -> str | bool | Fraction | int:
+    ) -> ConstantValue:
         """Returns the value of formula as a python type.
 
         E.g., Bool(True) is translated into True.
@@ -533,7 +564,7 @@ class Model:
 
     def get_py_values(
         self, formulae: Iterable[FNode], model_completion: bool = True
-    ) -> dict[FNode, str | bool | Fraction | int]:
+    ) -> dict[FNode, ConstantValue]:
         """Returns the values of the formulae as python types.
 
         Returns the values of the formulae as python types. in the
@@ -585,25 +616,25 @@ class Model:
         return False
 
     @property
-    def converter(self):
+    def converter(self) -> Any:
         """Get the Converter associated with the Solver."""
         return self._converter
 
     @converter.setter
-    def converter(self, value):
+    def converter(self, value: Any) -> None:
         self._converter = value
 
-    def __getitem__(self, idx):
+    def __getitem__(self, idx: FNode) -> FNode:
         return self.get_value(idx, model_completion=True)
 
-    def __str__(self):
+    def __str__(self) -> str:
         return "\n".join([f"{var} := {value}" for (var, value) in self])
 
     def __iter__(self) -> Iterator[tuple[FNode, FNode]]:
         """This method must be implemented by subclasses"""
         raise NotImplementedError()
 
-    def __contains__(self, x) -> bool:
+    def __contains__(self, x: object) -> bool:
         """This method must be implemented by subclasses"""
         raise NotImplementedError()
 
@@ -629,7 +660,7 @@ class Converter:
     # (Z3). Those converters rename it to a fresh, unused name on the
     # way in and undo the renaming on the way out.
     _empty_name_subst: str | None = None
-    mgr: "pysmt.formula.FormulaManager"
+    mgr: FormulaManager
 
     def _rename_empty(self, name: str) -> str:
         """Map a pySMT symbol name to the name used by the solver."""

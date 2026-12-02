@@ -15,18 +15,23 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-import logging
-from collections.abc import Iterable
-from multiprocessing import Pipe, Process, Queue
-from multiprocessing.connection import Connection
-from typing import Any, cast
+from __future__ import annotations
 
-import pysmt
+import logging
+from multiprocessing import Pipe, Process, Queue
+from typing import TYPE_CHECKING, Any, cast
+
 from pysmt.decorators import clear_pending_pop
-from pysmt.fnode import FNode
 from pysmt.logics import Logic, convert_logic_from_string
 from pysmt.solvers.solver import IncrementalTrackingSolver, Model, Solver, SolverOptions
 from pysmt.utils import assert_not_none
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+    from multiprocessing.connection import Connection
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 LOGGER = logging.getLogger(__name__)
 _debug = LOGGER.debug
@@ -59,8 +64,8 @@ class Portfolio(IncrementalTrackingSolver):
 
     def __init__(
         self,
-        solvers_set: Iterable[str | tuple[str, dict[str, dict[str, Any]]]],
-        environment: "pysmt.environment.Environment",
+        solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
+        environment: Environment,
         logic: str | Logic,
         **options,
     ):
@@ -172,7 +177,7 @@ class Portfolio(IncrementalTrackingSolver):
         while True:
             (sname, res) = signaling_queue.get(block=True)
             if isinstance(res, BaseException):
-                if cast(PortfolioOptions, self.options).exit_on_exception:
+                if cast("PortfolioOptions", self.options).exit_on_exception:
                     # Close all solvers and raise exception
                     for p in processes:
                         p.terminate()

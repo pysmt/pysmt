@@ -17,7 +17,16 @@
 #
 """This module contains all custom exceptions of pySMT."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
 import pysmt.operators as op
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
+    from pysmt.optimization.goal import Goal
+    from pysmt.optimization.optimizer import Optimizer
 
 
 class PysmtException(Exception):
@@ -78,13 +87,13 @@ class SolverStatusError(PysmtException):
 class ConvertExpressionError(PysmtException):
     """Exception raised if the converter cannot convert an expression."""
 
-    def __init__(self, message=None, expression=None):
+    def __init__(self, message: str | None = None, expression: FNode | None = None):
         PysmtException.__init__(self)
         self.message = message
         self.expression = expression
 
-    def __str__(self):
-        return self.message
+    def __str__(self) -> str:
+        return str(self.message)
 
 
 class UnsupportedOperatorError(PysmtException):
@@ -93,10 +102,16 @@ class UnsupportedOperatorError(PysmtException):
     The argument node_type contains the unsupported operator id.
     """
 
-    def __init__(self, message=None, node_type=None, expression=None):
+    def __init__(
+        self,
+        message: str | None = None,
+        node_type: int | None = None,
+        expression: FNode | None = None,
+    ):
         if message is None:
+            # Without a message, the node type is required (KeyError otherwise)
             message = (
-                f"Unsupported operator '{op.op_to_str(node_type)}' "
+                f"Unsupported operator '{op.op_to_str(cast('int', node_type))}' "
                 f"(node_type: {node_type})"
             )
         PysmtException.__init__(self)
@@ -104,7 +119,7 @@ class UnsupportedOperatorError(PysmtException):
         self.expression = expression
         self.node_type = node_type
 
-    def __str__(self):
+    def __str__(self) -> str:
         return self.message
 
 
@@ -115,11 +130,11 @@ class SolverAPINotFound(PysmtException):
 class UndefinedSymbolError(PysmtException):
     """The given Symbol is not in the FormulaManager."""
 
-    def __init__(self, name):
+    def __init__(self, name: str):
         PysmtException.__init__(self)
         self.name = name
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"'{self.name}' is not defined!"
 
 
@@ -138,7 +153,7 @@ class PysmtValueError(PysmtException, ValueError):
 class PysmtEmptySymbolNameError(PysmtValueError):
     """A symbol with the empty name was built, but they are not enabled."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         PysmtValueError.__init__(
             self,
             "The empty string is not a valid symbol name. SMT-LIB allows it "
@@ -157,7 +172,7 @@ class PysmtSyntaxError(PysmtException, SyntaxError):
         self.pos_info = pos_info
         self.message = message
 
-    def __str__(self):
+    def __str__(self) -> str:
         if self.pos_info:
             return f"Line {self.pos_info[0]}, Col {self.pos_info[1]}: {self.message}"
         else:
@@ -193,24 +208,24 @@ class GoalNotSupportedError(PysmtException):
     - pareto
     """
 
-    def __init__(self, solver, goal, mode=None):
+    def __init__(self, solver: Optimizer, goal: Goal, mode: str | None = None):
         self._solver = solver
         self._goal = goal
         self._mode = mode
 
     @property
-    def solver(self):
+    def solver(self) -> Optimizer:
         return self._solver
 
     @property
-    def goal(self):
+    def goal(self) -> Goal:
         return self._goal
 
     @property
-    def mode(self):
+    def mode(self) -> str | None:
         return self._mode
 
-    def __str__(self):
+    def __str__(self) -> str:
         mode_str = (f" in mode '{self.mode}'") if self.mode else ""
         return (
             f"Optimizer '{type(self.solver).__name__}' "

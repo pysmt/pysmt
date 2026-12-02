@@ -15,13 +15,19 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import pytest
 
-from pysmt.logics import Logic
 from tests.smtlib.parser_utils import (
     execute_script_fname,
     smtlib_tests,
 )
+
+if TYPE_CHECKING:
+    from pysmt.logics import Logic
 
 
 @pytest.mark.parametrize(

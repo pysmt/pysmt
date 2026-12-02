@@ -15,6 +15,9 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
+from typing import Any, cast
 
 from pysmt.exceptions import ConvertExpressionError, PysmtTypeError, PysmtValueError
 from pysmt.logics import QF_AUFBV, QF_AUFLIA, get_logic_by_name
@@ -132,7 +135,9 @@ class TestArray(TestCase):
         nested_a = Symbol("a_arb_aii", ArrayType(ArrayType(REAL, BV8), ARRAY_INT_INT))
         with self.assertRaises(PysmtTypeError):
             # This is wrong, because the first elemnt of Array must be a Type
-            Equals(nested_a, Array(Array(REAL, BV(0, 8)), Array(INT, Int(7))))
+            Equals(
+                nested_a, Array(cast("Any", Array(REAL, BV(0, 8))), Array(INT, Int(7)))
+            )
 
     def test_is_array_op(self):
         a = Symbol("a", ARRAY_INT_INT)
@@ -176,7 +181,7 @@ class TestArray(TestCase):
             self.assertTrue(ax3.is_constant(_type=REAL))
 
         with self.assertRaises(PysmtValueError):
-            self.assertTrue(ax3.is_constant(value=Real(2)))
+            self.assertTrue(ax3.is_constant(value=cast("Any", Real(2))))
 
     def test_infix(self):
         a = Symbol("a", ARRAY_INT_INT)

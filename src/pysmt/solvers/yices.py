@@ -15,19 +15,19 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import atexit
 import ctypes.util
 import glob
 import importlib.util
 import os
-from fractions import Fraction as pyFraction
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from warnings import warn
 
 import pysmt.logics
 from pysmt.constants import Fraction, is_pysmt_integer
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     InternalSolverError,
     NonLinearError,
@@ -36,12 +36,19 @@ from pysmt.exceptions import (
     SolverAPINotFound,
     SolverReturnedUnknownResultError,
 )
-from pysmt.fnode import FNode
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.smtlib import SmtLibBasicSolver
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
 from pysmt.typing import PySMTType, _BVType, _FunctionType
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+    from fractions import Fraction as pyFraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 _find_library = ctypes.util.find_library
 
@@ -65,7 +72,7 @@ def _find_library_or_installed_yices(name: str) -> str | None:
 # yices_api only looks for libyices with ctypes.util.find_library at import time
 ctypes.util.find_library = _find_library_or_installed_yices
 try:
-    import yices_api  # type: ignore[import]
+    import yices_api
 # yices_api raises its own YicesAPIException when libyices is missing
 except Exception as ex:
     raise SolverAPINotFound from ex
@@ -74,10 +81,14 @@ finally:
 
 
 # Initialization
+_initialized = False
+
+
 def init():
-    if not getattr(init, "initialized", False):
+    global _initialized
+    if not _initialized:
         yices_api.yices_init()
-    init.initialized = True
+    _initialized = True
 
 
 def reset_yices():
@@ -100,7 +111,7 @@ STATUS_UNSAT = 4
 PRINTING_WIDTH = 999999999
 
 
-def yices_logic(pysmt_logic: pysmt.logics.Logic) -> str:
+def yices_logic(pysmt_logic: Logic) -> str:
     """Return a Yices String representing the given pySMT logic."""
     ylogic = str(pysmt_logic)
     if ylogic == "QF_BOOL":
@@ -127,7 +138,7 @@ class YicesOptions(SolverOptions):
             if err == 502:  # CTX_INVALID_PARAMETER_VALUE:
                 raise PysmtValueError(f"Error setting the option '{name}={value}'")
 
-    def __call__(self, solver: "YicesSolver"):
+    def __call__(self, solver: YicesSolver):
         if self.generate_models:
             # Yices always generates models
             pass
@@ -142,7 +153,7 @@ class YicesOptions(SolverOptions):
         for k, v in self.solver_options.items():
             self._set_option(solver.yices_config, str(k), str(v))
 
-    def set_params(self, solver: "YicesSolver"):
+    def set_params(self, solver: YicesSolver):
         """Set Search Parameters.
 
         Yices makes a distinction between configuration and search
@@ -177,7 +188,7 @@ class YicesSolver(SmtLibBasicSolver):
     )
     OptionsClass = YicesOptions
 
-    def __init__(self, environment: Environment, logic: pysmt.logics.Logic, **options):
+    def __init__(self, environment: Environment, logic: Logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
 
         self.declarations: set[FNode] = set()
@@ -210,7 +221,7 @@ class YicesSolver(SmtLibBasicSolver):
         raise NotImplementedError
 
     @clear_pending_pop
-    def add_assertion(self, formula: FNode, named: None = None):
+    def add_assertion(self, formula: FNode, named: str | None = None):
         self._assert_is_boolean(formula)
         term = self.converter.convert(formula)
         code = yices_api.yices_assert_formula(self.yices, term)
@@ -241,7 +252,7 @@ class YicesSolver(SmtLibBasicSolver):
         return EagerModel(assignment=assignment, environment=self.environment)
 
     @clear_pending_pop
-    def solve(self, assumptions: list[FNode] | None = None) -> bool:
+    def solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         if assumptions is not None:
             self.push()
             self.add_assertion(self.mgr.And(assumptions))
@@ -334,10 +345,10 @@ class YicesSolver(SmtLibBasicSolver):
             yval = yices_api.yval_t()
             errcode = yices_api.yices_get_value(self.model, titem, yval)
             self._check_error(errcode)
-            bvarray = yices_api.make_empty_int32_array(cast(_BVType, ty).width)
+            bvarray = yices_api.make_empty_int32_array(cast("_BVType", ty).width)
             errcode = yices_api.yices_val_get_bv(self.model, yval, bvarray)
             self._check_error(errcode)
-            res = [bvarray[i] for i in range(cast(_BVType, ty).width)]
+            res = [bvarray[i] for i in range(cast("_BVType", ty).width)]
             str_val = "".join(str(x) for x in reversed(res))
             return self.mgr.BV("#b" + str_val)
         else:
@@ -372,19 +383,19 @@ class YicesConverter(Converter, DagWalker):
             err = yices_api.yices_error_string()
             raise InternalSolverError("Yices returned an error: " + err)
 
-    def walk_and(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_and(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_and(len(args), values)
         self._check_term_result(res)
         return res
 
-    def walk_or(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_or(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_or(len(args), values)
         self._check_term_result(res)
         return res
 
-    def walk_not(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_not(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_not(args[0])
         self._check_term_result(res)
         return res
@@ -404,34 +415,34 @@ class YicesConverter(Converter, DagWalker):
         yices_api.yices_set_term_name(term, var.symbol_name())
         return term
 
-    def walk_iff(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_iff(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_iff(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_implies(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_implies(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_implies(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_le(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_le(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_arith_leq_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_lt(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_lt(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_arith_lt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_ite(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_ite(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         i, t, e = args
         res = yices_api.yices_ite(i, t, e)
         self._check_term_result(res)
         return res
 
     def walk_real_constant(self, formula: FNode, **kwargs) -> int:
-        frac = cast(pyFraction, formula.constant_value())
+        frac = cast("pyFraction", formula.constant_value())
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
         res = yices_api.yices_parse_rational(rep)
@@ -484,7 +495,7 @@ class YicesConverter(Converter, DagWalker):
         )
         return (new_formula, new_vars)
 
-    def walk_plus(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_plus(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_sum(len(args), values)
         self._check_term_result(res)
@@ -495,7 +506,7 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_equals(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_equals(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         tp = self._get_type(formula.arg(0))
         res = None
         if tp.is_bv_type():
@@ -508,7 +519,7 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_times(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_times(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = args[0]
         for x in args[1:]:
             res = yices_api.yices_mul(res, x)
@@ -536,7 +547,7 @@ class YicesConverter(Converter, DagWalker):
     def walk_bv_constant(self, formula: FNode, **kwargs) -> int:
         width = formula.bv_width()
         res = None
-        value = cast(int, formula.constant_value())
+        value = cast("int", formula.constant_value())
         if value <= ((2**63) - 1):
             # we can use the numerical representation
             # Note: yices_api uses *signed* longs in the API, so the maximal
@@ -548,12 +559,12 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_bv_ult(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_ult(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvlt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_bv_ule(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_ule(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvle_atom(args[0], args[1])
         self._check_term_result(res)
         return res
@@ -650,12 +661,12 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_bv_slt(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_slt(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvslt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_bv_sle(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_sle(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvsle_atom(args[0], args[1])
         self._check_term_result(res)
         return res

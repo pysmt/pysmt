@@ -16,13 +16,19 @@
 #   limitations under the License.
 #
 
-from typing import cast
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any, cast
 
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtValueError
 from pysmt.fnode import FNode
 from pysmt.logics import BV, LIA, LRA, Logic
 from pysmt.oracles import get_logic
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from fractions import Fraction
 
 
 class Goal:
@@ -106,7 +112,7 @@ class Goal:
     def term(self) -> FNode:
         raise NotImplementedError
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         raise NotImplementedError
 
 
@@ -129,7 +135,7 @@ class MaximizationGoal(Goal):
         self.formula = formula
         self._bv_signed = signed
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MaximizationGoal
 
     def term(self) -> FNode:
@@ -161,7 +167,7 @@ class MinimizationGoal(Goal):
         self.formula = formula
         self._bv_signed = sign
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MinimizationGoal
 
     def term(self) -> FNode:
@@ -259,7 +265,7 @@ class MaxSMTGoal(Goal):
         self._bv_signed = False
         self._real_weights = real_weights
 
-    def add_soft_clause(self, clause: FNode, weight: FNode):
+    def add_soft_clause(self, clause: FNode, weight: FNode | int | float | Fraction):
         """Accepts soft clauses and the relative weights"""
         mgr = self.env.formula_manager
         get_type = self.env.stc.get_type
@@ -282,10 +288,13 @@ class MaxSMTGoal(Goal):
                     f"Weight '{weight!s}' has to be an integer because the flag 'real_weights' is set to 'False'; given type is: '{weight_type!s}'"
                 )
             if weight_type.is_int_type() and self._real_weights:
-                weight = mgr.Real(cast(int, weight.constant_value()))
+                weight = mgr.Real(cast("int", weight.constant_value()))
             self.soft.append((clause, weight))
         else:
-            WeightFnodeClass = mgr.Real if self.real_weights() else mgr.Int
+            # Int and Real check the Python type of the weight at runtime
+            WeightFnodeClass: Callable[[Any], FNode] = (
+                mgr.Real if self.real_weights() else mgr.Int
+            )
             self.soft.append((clause, WeightFnodeClass(weight)))
 
     def is_maxsmt_goal(self) -> bool:
@@ -309,7 +318,7 @@ class MaxSMTGoal(Goal):
         assert formula is not None, "Empty MaxSMT goal passed"
         return formula
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MaximizationGoal
 
     def __repr__(self) -> str:

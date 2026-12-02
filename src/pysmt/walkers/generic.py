@@ -15,17 +15,22 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Callable, Iterable
 from collections.abc import Iterable as CollectionsIterable
 from typing import (
+    TYPE_CHECKING,
     Any,
-    Optional,
     cast,
 )
 
 import pysmt.exceptions
 import pysmt.operators as op
-from pysmt.fnode import FNode
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 # NodeType to Function Name
@@ -52,13 +57,13 @@ class handles:
             nt: Iterable[int] = nodetypes[0]
         else:
             assert all(isinstance(x, int) for x in nodetypes)
-            nt = cast(tuple[int], nodetypes)
-        self.nodetypes: list[int] = list(cast(Iterable[int], nt))
+            nt = cast("tuple[int]", nodetypes)
+        self.nodetypes: list[int] = list(nt)
 
     def __call__(self, func: Callable) -> Callable:
         nodetypes = self.nodetypes
         if hasattr(func, "nodetypes"):
-            nodetypes = cast(list[int], func.nodetypes) + nodetypes
+            nodetypes = cast("list[int]", func.nodetypes) + nodetypes
         # mypy: Callable has no attribute nodetypes
         setattr(func, "nodetypes", nodetypes)  # noqa: B010
         return func
@@ -68,12 +73,12 @@ class MetaNodeTypeHandler(type):
     """Metaclass used to intepret the nodehandler decorator."""
 
     def __new__(
-        cls: type["MetaNodeTypeHandler"], name: str, bases: Any, dct: dict[str, Any]
+        cls: type[MetaNodeTypeHandler], name: str, bases: Any, dct: dict[str, Any]
     ) -> Any:
         obj = type.__new__(cls, name, bases, dct)
         for v in dct.values():
             if hasattr(v, "nodetypes"):
-                cast("Walker", obj).set_handler(v, *cast(list[int], v.nodetypes))
+                cast("Walker", obj).set_handler(v, *cast("list[int]", v.nodetypes))
         return obj
 
 
@@ -83,12 +88,12 @@ class Walker(metaclass=MetaNodeTypeHandler):
     Do not subclass directly, use DagWalker or TreeWalker, instead.
     """
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: Environment | None = None):
         if env is None:
             import pysmt.environment
 
             env = pysmt.environment.get_env()
-        self.env: pysmt.environment.Environment = env
+        self.env: Environment = env
 
     def set_function(self, function, *node_types):
         """Instance-based walkers (<=0.6.0) are no longer supported.

@@ -17,13 +17,14 @@
 #
 
 
-from collections.abc import Iterable, Iterator, Sequence
+from __future__ import annotations
+
 from typing import (
+    TYPE_CHECKING,
     cast,
 )
 
 from pysmt.decorators import clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     GoalNotSupportedError,
     PysmtInfinitesimalError,
@@ -31,21 +32,27 @@ from pysmt.exceptions import (
     PysmtUnboundedOptimizationError,
     SolverAPINotFound,
 )
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
 from pysmt.optimization.goal import Goal, MaxSMTGoal
 from pysmt.optimization.optimizer import (
     IncrementalOptimizerMixin,
     Optimizer,
     SUAOptimizerMixin,
 )
-from pysmt.solvers.solver import Model
 from pysmt.solvers.z3 import Z3Model, Z3Solver
-from pysmt.typing import _BVType
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
+
+    from z3.z3 import OptimizeObjective
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
+    from pysmt.solvers.solver import Model
+    from pysmt.typing import _BVType
 
 try:
-    import z3  # type: ignore[import]
-    from z3.z3 import OptimizeObjective  # type: ignore[import]
+    import z3
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
@@ -76,7 +83,7 @@ class Z3NativeOptimizer(Optimizer, Z3Solver):
             term = goal.term()
             ty = self.environment.stc.get_type(term)
             if goal.signed and ty.is_bv_type():
-                width = cast(_BVType, ty).width
+                width = cast("_BVType", ty).width
                 term = self.mgr.BVAdd(term, self.mgr.BV(2 ** (width - 1), width))
             obj = self.converter.convert(term)
             if goal.is_minimization_goal():

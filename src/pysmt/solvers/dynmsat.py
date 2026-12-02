@@ -17,12 +17,16 @@
 #
 
 
-import importlib
-from typing import Any
+from __future__ import annotations
 
-import pysmt
-from pysmt.environment import Environment
+import importlib
+from typing import TYPE_CHECKING, Any
+
 from pysmt.exceptions import SolverAPINotFound
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.solvers.msat import MSatConverter, MSatEnv
 
 
 def MSATLibLoader(name):
@@ -35,7 +39,7 @@ def MSATLibLoader(name):
         raise SolverAPINotFound from ex
 
 
-def MSATCreateEnv(name: str, msat_config: Any) -> "pysmt.solvers.msat.MSatEnv":
+def MSATCreateEnv(name: str, msat_config: Any) -> MSatEnv:
     map = {
         "mathsat": {"class": "MSatEnv", "lib": "pysmt.solvers.msat"},
         "optimathsat": {"class": "OptiMSATEnv", "lib": "pysmt.optimization.optimsat"},
@@ -49,8 +53,8 @@ def MSATCreateEnv(name: str, msat_config: Any) -> "pysmt.solvers.msat.MSatEnv":
 
 
 def MSATCreateConverter(
-    name: str, environment: Environment, msat_env: "pysmt.solvers.msat.MSatEnv"
-) -> "pysmt.solvers.msat.MSatConverter":
+    name: str, environment: Environment, msat_env: MSatEnv
+) -> MSatConverter:
     map = {
         "mathsat": {"class": "MSatConverter", "lib": "pysmt.solvers.msat"},
         "optimathsat": {

@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.logics import QF_SLIA
 from pysmt.shortcuts import (
     FALSE,
@@ -195,6 +197,7 @@ class TestString(TestCase):
             self.assertTrue(res)
             s_value = solver.get_value(s)
             py_value = s_value.constant_value()
+            assert isinstance(py_value, str)
             self.assertEqual(py_value[0], "A")
             self.assertNotEqual(py_value[1], "B")
             self.assertEqual(len(py_value), 5)

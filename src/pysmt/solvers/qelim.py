@@ -15,18 +15,26 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable, Sequence
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
 
 import pysmt
 import pysmt.logics
 from pysmt.exceptions import InternalSolverError
-from pysmt.fnode import FNode
 from pysmt.utils import all_assignments
 from pysmt.walkers.identitydag import IdentityDagWalker
 
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
+
 
 class QuantifierEliminator:
-    LOGICS: Iterable[pysmt.logics.Logic] = []
+    LOGICS: Iterable[Logic] = []
 
     def __init__(self):
         self._destroyed = False
@@ -73,8 +81,8 @@ class ShannonQuantifierEliminator(QuantifierEliminator, IdentityDagWalker):
 
     def __init__(
         self,
-        environment: "pysmt.environment.Environment",
-        logic: pysmt.logics.Logic | None = None,
+        environment: Environment,
+        logic: Logic | None = None,
     ):
         IdentityDagWalker.__init__(self, env=environment)
         QuantifierEliminator.__init__(self)
@@ -126,8 +134,8 @@ class SelfSubstitutionQuantifierEliminator(QuantifierEliminator, IdentityDagWalk
 
     def __init__(
         self,
-        environment: "pysmt.environment.Environment",
-        logic: pysmt.logics.Logic | None = None,
+        environment: Environment,
+        logic: Logic | None = None,
     ):
         IdentityDagWalker.__init__(self, env=environment)
         QuantifierEliminator.__init__(self)

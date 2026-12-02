@@ -16,13 +16,13 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 import warnings
 from collections import defaultdict, namedtuple
-from collections.abc import Callable, Iterator
 from io import StringIO, TextIOWrapper
-from typing import Any, Optional, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
-import pysmt
 import pysmt.smtlib.commands as smtcmd
 from pysmt.environment import get_env
 from pysmt.exceptions import (
@@ -31,8 +31,6 @@ from pysmt.exceptions import (
     UndefinedLogicError,
     UnknownSmtLibCommandError,
 )
-from pysmt.fnode import FNode
-from pysmt.formula import FormulaManager
 from pysmt.logics import SMTLIB2_LOGICS, Logic, get_closer_smtlib_logic
 from pysmt.optimization.goal import (
     Goal,
@@ -44,12 +42,18 @@ from pysmt.optimization.goal import (
 )
 from pysmt.optimization.optimizer import Optimizer
 from pysmt.oracles import get_logic
-from pysmt.smtlib.annotations import Annotations
 from pysmt.smtlib.printers import SmtDagPrinter, SmtPrinter
-from pysmt.solvers.smtlib import SmtLibSolver
-from pysmt.solvers.solver import Model
-from pysmt.typing import _TypeDecl
 from pysmt.utils import smtlib_quote
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Container, Iterator
+
+    from pysmt.fnode import FNode
+    from pysmt.formula import FormulaManager
+    from pysmt.smtlib.annotations import Annotations
+    from pysmt.solvers.smtlib import SmtLibSolver
+    from pysmt.solvers.solver import Model
+    from pysmt.typing import _TypeDecl
 
 PrinterType = SmtPrinter | SmtDagPrinter
 
@@ -274,12 +278,10 @@ class SmtLibScript:
     def count_command_occurrences(self, command_name: str) -> int:
         return sum(1 for cmd in self.commands if cmd.name == command_name)
 
-    def filter_by_command_name(self, command_name_set: list[str]) -> Iterator[Any]:
+    def filter_by_command_name(self, command_name_set: Container[str]) -> Iterator[Any]:
         return (cmd for cmd in self.commands if cmd.name in command_name_set)
 
-    def get_strict_formula(
-        self, mgr: Optional["pysmt.formula.FormulaManager"] = None
-    ) -> FNode:
+    def get_strict_formula(self, mgr: FormulaManager | None = None) -> FNode:
         if self.contains_command(smtcmd.PUSH) or self.contains_command(smtcmd.POP):
             raise PysmtValueError("Was not expecting push-pop commands")
         if self.count_command_occurrences(smtcmd.CHECK_SAT) != 1:
