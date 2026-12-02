@@ -17,15 +17,18 @@
 #
 from __future__ import annotations
 
-from collections.abc import Callable
 from io import StringIO
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
 import pysmt.operators as op
-from pysmt.fnode import FNode
-from pysmt.smtlib.annotations import Annotations
 from pysmt.utils import smtlib_quote
 from pysmt.walkers import DagWalker, TreeWalker, handles
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.fnode import FNode
+    from pysmt.smtlib.annotations import Annotations
 
 
 def write_annotations(f: Callable) -> Callable:

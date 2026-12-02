@@ -20,27 +20,30 @@ from __future__ import annotations
 import functools
 import itertools
 from collections import deque
-from collections.abc import Callable, Iterator, Mapping
 from typing import (
+    TYPE_CHECKING,
     Any,
     TextIO,
     cast,
 )
 from warnings import warn
 
-import pysmt
 import pysmt.smtlib.commands as smtcmd
 from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtSyntaxError, PysmtTypeError, UnknownSmtLibCommandError
 from pysmt.fnode import FNode
-from pysmt.formula import FormulaManager
 from pysmt.logics import Logic, UndefinedLogicError, get_logic_by_name
 from pysmt.smtlib.annotations import Annotations
 from pysmt.smtlib.script import SmtLibCommand, SmtLibScript
 from pysmt.substituter import FunctionInterpretation
 from pysmt.typing import PartialType, PySMTType, _ArrayType, _TypeDecl
 from pysmt.utils import assert_not_none, interactive_char_iterator
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Mapping
+
+    from pysmt.formula import FormulaManager
 
 # parse_type returns a type parameter of define-sort as a 1-tuple with its name
 _ParsedType = PySMTType | PartialType | tuple[str]
@@ -1724,7 +1727,7 @@ class SmtLib20Parser(SmtLibParser):
 
     def __init__(
         self,
-        environment: pysmt.environment.Environment | None = None,
+        environment: Environment | None = None,
         interactive=False,
     ):
         SmtLibParser.__init__(self, environment, interactive)
@@ -1751,7 +1754,7 @@ class SmtLibZ3Parser(SmtLibParser):
 
     def __init__(
         self,
-        environment: pysmt.environment.Environment | None = None,
+        environment: Environment | None = None,
         interactive=False,
     ):
         SmtLibParser.__init__(self, environment, interactive)

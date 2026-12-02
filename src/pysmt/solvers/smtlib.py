@@ -17,12 +17,16 @@
 #
 from __future__ import annotations
 
-from collections.abc import Iterable
+from typing import TYPE_CHECKING
 
-from pysmt.environment import Environment
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
 from pysmt.solvers.solver import Model, Solver
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 
 class SmtLibSolver:

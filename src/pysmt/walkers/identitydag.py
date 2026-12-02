@@ -17,12 +17,15 @@
 #
 from __future__ import annotations
 
-from fractions import Fraction
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-import pysmt
-from pysmt.fnode import FNode
 from pysmt.walkers.dag import DagWalker
+
+if TYPE_CHECKING:
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class IdentityDagWalker(DagWalker):
@@ -36,7 +39,7 @@ class IdentityDagWalker(DagWalker):
 
     def __init__(
         self,
-        env: pysmt.environment.Environment | None = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         DagWalker.__init__(self, env=env, invalidate_memoization=invalidate_memoization)

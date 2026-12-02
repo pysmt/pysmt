@@ -17,18 +17,21 @@
 #
 from __future__ import annotations
 
-from collections.abc import Iterator
-from fractions import Fraction
 from io import StringIO
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-import pysmt
 import pysmt.operators as op
 from pysmt.constants import is_pysmt_fraction, is_pysmt_integer
-from pysmt.fnode import FNode
 from pysmt.utils import is_simple_symbol
 from pysmt.walkers import TreeWalker
 from pysmt.walkers.generic import handles
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 def _hr_quote(name: str) -> str:
@@ -42,9 +45,7 @@ class HRPrinter(TreeWalker):
     E.g., Implies(And(Symbol(x), Symbol(y)), Symbol(z))  ~>   '(x * y) -> z'
     """
 
-    def __init__(
-        self, stream: StringIO, env: pysmt.environment.Environment | None = None
-    ):
+    def __init__(self, stream: StringIO, env: Environment | None = None):
         TreeWalker.__init__(self, env=env)
         self.stream = stream
         self.write = self.stream.write
@@ -407,7 +408,7 @@ class HRSerializer:
 
     PrinterClass = HRPrinter
 
-    def __init__(self, environment: pysmt.environment.Environment | None = None):
+    def __init__(self, environment: Environment | None = None):
         self.environment = environment
 
     def serialize(

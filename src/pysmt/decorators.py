@@ -18,10 +18,13 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable
 from functools import wraps
+from typing import TYPE_CHECKING
 
 import pysmt.exceptions
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 class deprecated:

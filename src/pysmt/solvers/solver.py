@@ -17,16 +17,13 @@
 #
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
-from fractions import Fraction
 from typing import (
+    TYPE_CHECKING,
     Any,
     cast,
 )
 
-import pysmt.formula
 from pysmt.decorators import clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     PysmtTypeError,
     PysmtValueError,
@@ -34,10 +31,19 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     SolverStatusError,
 )
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
-from pysmt.solvers.options import SolverOptions
+
+# Re-exported: the solver modules import SolverOptions from here
+from pysmt.solvers.options import SolverOptions  # noqa: TC001
 from pysmt.typing import BOOL
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.formula import FormulaManager
+    from pysmt.logics import Logic
 
 
 class Solver:
@@ -634,7 +640,7 @@ class Converter:
     # (Z3). Those converters rename it to a fresh, unused name on the
     # way in and undo the renaming on the way out.
     _empty_name_subst: str | None = None
-    mgr: pysmt.formula.FormulaManager
+    mgr: FormulaManager
 
     def _rename_empty(self, name: str) -> str:
         """Map a pySMT symbol name to the name used by the solver."""

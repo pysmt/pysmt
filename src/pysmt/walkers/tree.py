@@ -17,9 +17,13 @@
 #
 from __future__ import annotations
 
-import pysmt
-from pysmt.fnode import FNode
+from typing import TYPE_CHECKING
+
 from pysmt.walkers.generic import Walker
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class TreeWalker(Walker):
@@ -37,7 +41,7 @@ class TreeWalker(Walker):
 
     """
 
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         Walker.__init__(self, env)
         return
 

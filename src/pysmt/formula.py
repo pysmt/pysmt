@@ -29,16 +29,15 @@ its definition.
 
 from __future__ import annotations
 
-import fractions
 import warnings
 from collections.abc import Callable, Collection, Iterable, Sequence
 from collections.abc import Iterable as CollectionsIterable
 from typing import (
+    TYPE_CHECKING,
     Any,
     cast,
 )
 
-import pysmt
 import pysmt.operators as op
 import pysmt.typing as types
 from pysmt.constants import (
@@ -59,15 +58,20 @@ from pysmt.exceptions import (
     UndefinedSymbolError,
 )
 from pysmt.fnode import FNode, FNodeContent
-from pysmt.typing import PySMTType
 from pysmt.utils import assert_not_none
 from pysmt.walkers.identitydag import IdentityDagWalker
+
+if TYPE_CHECKING:
+    import fractions
+
+    from pysmt.environment import Environment
+    from pysmt.typing import PySMTType
 
 
 class FormulaManager:
     """FormulaManager is responsible for the creation of all formulae."""
 
-    def __init__(self, env: pysmt.environment.Environment):
+    def __init__(self, env: Environment):
         self.env = env
         # Attributes for handling symbols and formulae
         self.formulae: dict[FNodeContent, FNode] = {}
@@ -1238,7 +1242,7 @@ class FormulaManager:
 class FormulaContextualizer(IdentityDagWalker):
     """Helper class to recreate a formula within a new environment."""
 
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         IdentityDagWalker.__init__(self, env=env)
         self.type_normalize = self.env.type_manager.normalize
 

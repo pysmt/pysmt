@@ -26,22 +26,20 @@ particular solver.
 from __future__ import annotations
 
 import os
-from collections.abc import Iterable, Sequence
 from functools import partial
 from typing import (
+    TYPE_CHECKING,
     Any,
     TypeVar,
     cast,
 )
 
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     NoLogicAvailableError,
     NoSolverAvailableError,
     SolverAPINotFound,
     SolverRedefinitionError,
 )
-from pysmt.fnode import FNode
 from pysmt.logics import AUTO as AUTO_LOGIC
 from pysmt.logics import (
     LRA,
@@ -64,6 +62,12 @@ from pysmt.solvers.qelim import (
 )
 from pysmt.solvers.solver import Model, Solver, UnsatCoreSolver
 from pysmt.utils import assert_not_none
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 SOLVER_TYPES = [
     "Solver",

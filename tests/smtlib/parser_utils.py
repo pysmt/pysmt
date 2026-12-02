@@ -19,12 +19,10 @@ from __future__ import annotations
 
 import os
 import warnings
-from collections.abc import Callable, Iterator
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 from pysmt.exceptions import NoSolverAvailableError, SolverReturnedUnknownResultError
 from pysmt.fnode import FNode
-from pysmt.formula import FormulaManager
 from pysmt.logics import (
     BV as BV_logic,
 )
@@ -45,13 +43,18 @@ from pysmt.logics import (
     UFBV,
     Logic,
 )
-from pysmt.optimization.goal import Goal
 from pysmt.shortcuts import BV, SBV, Int, Real, get_env, reset_env
 from pysmt.smtlib.parser import SmtLibParser, get_formula_fname
 from pysmt.smtlib.script import SmtLibScript, check_sat_filter
-from pysmt.solvers.smtlib import SmtLibSolver
 from tests import SkipTest
 from tests.optimization_utils import OMTTestCase, OptimizationTypes
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator
+
+    from pysmt.formula import FormulaManager
+    from pysmt.optimization.goal import Goal
+    from pysmt.solvers.smtlib import SmtLibSolver
 
 
 def smtlib_tests(logic_pred: Callable) -> list[tuple[str, Logic, bool]]:

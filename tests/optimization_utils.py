@@ -1,13 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Container, Iterator, Sequence
 from enum import Enum, auto
-from fractions import Fraction
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     PysmtException,
     PysmtInfinitesimalError,
@@ -15,15 +12,21 @@ from pysmt.exceptions import (
     PysmtValueError,
 )
 from pysmt.fnode import FNode
-from pysmt.logics import Logic
-from pysmt.optimization.goal import Goal
 from pysmt.optimization.optimizer import (
     IncrementalOptimizerMixin,
     Optimizer,
     SUAOptimizerMixin,
 )
 from pysmt.shortcuts import get_env
-from pysmt.solvers.solver import Model
+
+if TYPE_CHECKING:
+    from collections.abc import Container, Iterator, Sequence
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+    from pysmt.logics import Logic
+    from pysmt.optimization.goal import Goal
+    from pysmt.solvers.solver import Model
 
 FNode_or_Str = FNode | str
 

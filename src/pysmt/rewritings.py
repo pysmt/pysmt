@@ -21,19 +21,23 @@ This module defines some rewritings for pySMT formulae.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
 from itertools import combinations, product
 from typing import (
+    TYPE_CHECKING,
     Any,
     cast,
 )
 
-import pysmt
 import pysmt.operators as op
 import pysmt.typing as types
-from pysmt.fnode import FNode
 from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker, IdentityDagWalker, handles
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable, Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class CNFizer(DagWalker):
@@ -42,7 +46,7 @@ class CNFizer(DagWalker):
     TRUE_CNF: frozenset[Iterable[FNode]] = frozenset()
     FALSE_CNF: frozenset[Iterable[FNode]] = frozenset([frozenset()])
 
-    def __init__(self, environment: pysmt.environment.Environment | None = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, environment)
 
         self.mgr = self.env.formula_manager
@@ -439,7 +443,7 @@ class NNFizer(DagWalker):
 
     """
 
-    def __init__(self, environment: pysmt.environment.Environment | None = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, env=environment)
         self.mgr = self.env.formula_manager
 
@@ -580,7 +584,7 @@ class PrenexNormalizer(DagWalker):
 
     def __init__(
         self,
-        env: pysmt.environment.Environment | None = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         DagWalker.__init__(self, env=env, invalidate_memoization=invalidate_memoization)
@@ -785,7 +789,7 @@ class PrenexNormalizer(DagWalker):
 class AIGer(DagWalker):
     """Converts a formula into an And-Inverted-Graph."""
 
-    def __init__(self, environment: pysmt.environment.Environment | None = None):
+    def __init__(self, environment: Environment | None = None):
         DagWalker.__init__(self, env=environment)
         self.mgr = self.env.formula_manager
 
@@ -859,7 +863,7 @@ class TimesDistributor(IdentityDagWalker):
 
     def __init__(
         self,
-        env: pysmt.environment.Environment | None = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         IdentityDagWalker.__init__(
@@ -924,7 +928,7 @@ class TimesDistributor(IdentityDagWalker):
 
 
 class Ackermannizer(IdentityDagWalker):
-    def __init__(self, environment: pysmt.environment.Environment | None = None):
+    def __init__(self, environment: Environment | None = None):
         IdentityDagWalker.__init__(self, environment)
         # funs_to_args keeps for every function symbol f,
         # a set of lists of arguments.
@@ -1080,37 +1084,31 @@ class DisjointSet:
 # EOC DisjointSet
 
 
-def nnf(
-    formula: FNode, environment: pysmt.environment.Environment | None = None
-) -> FNode:
+def nnf(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in NNF"""
     nnfizer = NNFizer(environment)
     return nnfizer.convert(formula)
 
 
-def cnf(formula, environment: pysmt.environment.Environment | None = None):
+def cnf(formula, environment: Environment | None = None):
     """Converts the given formula in CNF represented as a formula"""
     cnfizer = CNFizer(environment)
     return cnfizer.convert_as_formula(formula)
 
 
-def cnf_as_set(formula, environment: pysmt.environment.Environment | None = None):
+def cnf_as_set(formula, environment: Environment | None = None):
     """Converts the given formula in CNF represented as a set of sets"""
     cnfizer = CNFizer(environment)
     return cnfizer.convert(formula)
 
 
-def prenex_normal_form(
-    formula: FNode, environment: pysmt.environment.Environment | None = None
-) -> FNode:
+def prenex_normal_form(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in Prenex Normal Form"""
     normalizer = PrenexNormalizer(environment)
     return normalizer.normalize(formula)
 
 
-def aig(
-    formula: FNode, environment: pysmt.environment.Environment | None = None
-) -> FNode:
+def aig(formula: FNode, environment: Environment | None = None) -> FNode:
     """Converts the given formula in AIG"""
     aiger = AIGer(environment)
     return aiger.convert(formula)
@@ -1154,7 +1152,7 @@ def disjunctive_partition(formula: FNode) -> Iterator[FNode]:
 
 def propagate_toplevel(
     formula: FNode,
-    env: pysmt.environment.Environment | None = None,
+    env: Environment | None = None,
     do_simplify: bool = True,
     preserve_equivalence: bool = True,
 ) -> FNode:

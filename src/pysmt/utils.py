@@ -19,17 +19,21 @@ from __future__ import annotations
 
 import itertools
 import re
-from collections.abc import Iterator, Sequence
-from typing import TypeVar
+from typing import TYPE_CHECKING, TypeVar
 
-import pysmt
 from pysmt.exceptions import PysmtValueError
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 def all_assignments(
-    bool_variables: Sequence[pysmt.fnode.FNode],  # type: ignore [name-defined]
-    env: pysmt.environment.Environment,  # type: ignore [name-defined]
-) -> Iterator[dict[pysmt.fnode.FNode, pysmt.fnode.FNode]]:  # type: ignore [name-defined]
+    bool_variables: Sequence[FNode],
+    env: Environment,
+) -> Iterator[dict[FNode, FNode]]:
     """Generates all possible assignments for a set of boolean variables."""
     mgr = env.formula_manager
     for set_ in powerset(bool_variables):

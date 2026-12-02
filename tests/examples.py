@@ -18,11 +18,11 @@
 from __future__ import annotations
 
 from collections import namedtuple
+from typing import TYPE_CHECKING
 
 import pysmt.logics
 from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
-from pysmt.fnode import FNode
 from pysmt.shortcuts import (
     BV,
     BVSGE,
@@ -115,6 +115,9 @@ from pysmt.typing import (
     FunctionType,
 )
 from pysmt.utils import is_smtlib_symbol
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 Example = namedtuple("Example", ["hr", "expr", "is_valid", "is_sat", "logic"])
 

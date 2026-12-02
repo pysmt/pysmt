@@ -24,19 +24,21 @@ try:
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pysmt.logics
 from pysmt import typing as types
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
 from pysmt.exceptions import ConvertExpressionError, PysmtTypeError, PysmtValueError
-from pysmt.fnode import FNode
 from pysmt.oracles import get_logic
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.qelim import QuantifierEliminator
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
 from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 
 class BddOptions(SolverOptions):

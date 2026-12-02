@@ -18,17 +18,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Sequence
+from typing import TYPE_CHECKING
 
 from pysmt.decorators import clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     GoalNotSupportedError,
     PysmtInfinitesimalError,
     PysmtUnboundedOptimizationError,
     SolverReturnedUnknownResultError,
 )
-from pysmt.fnode import FNode
 from pysmt.logics import LIA, LRA, Logic
 from pysmt.optimization.goal import Goal, MaxMinGoal, MaxSMTGoal, MinMaxGoal
 from pysmt.optimization.optimizer import Optimizer
@@ -42,7 +40,13 @@ from pysmt.solvers.msat import (
     MSatInterpolator,
     MSatQuantifierEliminator,
 )
-from pysmt.solvers.solver import Model
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.solvers.solver import Model
 
 
 class OptiMSATEnv(MSatEnv):

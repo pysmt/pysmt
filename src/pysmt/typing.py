@@ -34,7 +34,6 @@ different instance of BVType.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable, Sequence
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -50,7 +49,11 @@ from pysmt.utils import assert_not_none, is_smtlib_symbol, smtlib_quote
 
 if TYPE_CHECKING:
     # Type checkers only: typing_extensions is not a runtime dependency
+    from collections.abc import Callable, Iterable, Sequence
+
     from typing_extensions import TypeIs  # noqa: TID251
+
+    from pysmt.environment import Environment
 
 
 class PySMTType:
@@ -418,7 +421,7 @@ ARRAY_INT_INT = _ArrayType(INT, INT)
 
 
 class TypeManager:
-    def __init__(self, environment: pysmt.environment.Environment):
+    def __init__(self, environment: Environment):
         self._bv_types: dict[int, _BVType] = {}
         self._function_types: dict[
             tuple[PySMTType, tuple[PySMTType, ...]], _FunctionType

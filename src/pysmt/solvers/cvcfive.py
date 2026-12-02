@@ -17,12 +17,9 @@
 #
 from __future__ import annotations
 
-from collections.abc import Iterable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from pysmt.environment import Environment
 from pysmt.exceptions import SolverAPINotFound
-from pysmt.fnode import FNode
 from pysmt.logics import Logic
 from pysmt.typing import PySMTType, _ArrayType, _BVType, _FunctionType
 
@@ -48,6 +45,12 @@ from pysmt.solvers.smtlib import SmtLibBasicSolver
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
 from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class CVC5Options(SolverOptions):

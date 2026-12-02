@@ -18,15 +18,18 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtValueError
 from pysmt.fnode import FNode
 from pysmt.logics import BV, LIA, LRA, Logic
 from pysmt.oracles import get_logic
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.constants import Fraction
 
 
 class Goal:

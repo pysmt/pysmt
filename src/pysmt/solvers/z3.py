@@ -18,15 +18,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
-from fractions import Fraction as pyFraction
-from typing import Any, ClassVar, cast
+from typing import TYPE_CHECKING, Any, ClassVar, cast
 
-from pysmt.environment import Environment
 from pysmt.exceptions import SolverAPINotFound
-from pysmt.fnode import FNode
 from pysmt.logics import Logic
-from pysmt.typing import PySMTType
 
 try:
     import z3
@@ -75,6 +70,14 @@ from pysmt.solvers.solver import (
     UnsatCoreSolver,
 )
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+    from fractions import Fraction as pyFraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.typing import PySMTType
 
 # patch z3api
 z3.is_ite = lambda x: z3.is_app_of(x, z3.Z3_OP_ITE)

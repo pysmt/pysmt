@@ -18,9 +18,7 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
-from fractions import Fraction
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pysmt
 import pysmt.operators as op
@@ -31,11 +29,17 @@ from pysmt.fnode import FNode
 from pysmt.utils import set_bit
 from pysmt.walkers import handles
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
+    from fractions import Fraction
+
+    from pysmt.environment import Environment
+
 
 class Simplifier(pysmt.walkers.DagWalker):
     """Perform basic simplifications of the input formula."""
 
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         pysmt.walkers.DagWalker.__init__(self, env=env)
         self.manager = self.env.formula_manager
         self._validate_simplifications: str | None = None
@@ -1109,7 +1113,7 @@ class BddSimplifier(Simplifier):
 
     def __init__(
         self,
-        env: pysmt.environment.Environment | None = None,
+        env: Environment | None = None,
         static_ordering: Sequence[FNode] | None = None,
         bool_abstraction: bool = False,
     ):

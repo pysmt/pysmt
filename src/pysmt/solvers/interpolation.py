@@ -18,14 +18,17 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from typing import TYPE_CHECKING
 
-import pysmt.logics
-from pysmt.fnode import FNode
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
+
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 
 class Interpolator:
-    LOGICS: Iterable[pysmt.logics.Logic] = []
+    LOGICS: Iterable[Logic] = []
 
     def __init__(self):
         self._destroyed = False

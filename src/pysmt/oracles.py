@@ -28,18 +28,22 @@ properties of formulae.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
 from itertools import chain
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
 import pysmt
 import pysmt.operators as op
 import pysmt.typing as types
 import pysmt.walkers as walkers
-from pysmt.fnode import FNode
 from pysmt.logics import Logic, Theory, get_closer_pysmt_logic
 from pysmt.typing import BOOL, PySMTType
 from pysmt.utils import assert_not_none
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class SizeOracle(walkers.DagWalker):
@@ -61,7 +65,7 @@ class SizeOracle(walkers.DagWalker):
         MEASURE_BOOL_DAG,
     ) = range(6)
 
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         walkers.DagWalker.__init__(self, env=env)
 
         self.measure_to_fun: dict[int, Callable] = {
@@ -568,9 +572,7 @@ class TypesOracle(walkers.DagWalker):
 # EOC TypesOracle
 
 
-def get_logic(
-    formula: FNode, env: pysmt.environment.Environment | None = None
-) -> Logic:
+def get_logic(formula: FNode, env: Environment | None = None) -> Logic:
     if env is None:
         env = pysmt.environment.get_env()
     # Get Quantifier Information

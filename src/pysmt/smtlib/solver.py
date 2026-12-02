@@ -17,6 +17,7 @@ from __future__ import annotations
 import time
 from io import TextIOWrapper
 from subprocess import PIPE, Popen
+from typing import TYPE_CHECKING
 
 import pysmt.smtlib.commands as smtcmd
 from pysmt.decorators import clear_pending_pop
@@ -25,13 +26,15 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     UnknownSolverAnswerError,
 )
-from pysmt.fnode import FNode
 from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.script import SmtLibCommand
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.solver import Solver, SolverOptions
-from pysmt.typing import _TypeDecl
 from pysmt.utils import assert_not_none, is_smtlib_symbol, smtlib_quote
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
+    from pysmt.typing import _TypeDecl
 
 
 class SmtLibOptions(SolverOptions):

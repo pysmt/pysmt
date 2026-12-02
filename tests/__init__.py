@@ -18,13 +18,16 @@
 from __future__ import annotations
 
 import unittest
-from collections.abc import Callable
 from functools import wraps
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pysmt.environment import get_env, reset_env
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 skipIf = unittest.skipIf
 

@@ -17,14 +17,17 @@
 #
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import pysmt
 import pysmt.operators as op
 import pysmt.walkers
 from pysmt.exceptions import PysmtTypeError, PysmtValueError
-from pysmt.fnode import FNode
 from pysmt.walkers.generic import handles
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class FunctionInterpretation:
@@ -87,9 +90,7 @@ class FunctionInterpretation:
         self.formal_params = list(formal_params)
         self.function_body = function_body
 
-    def interpret(
-        self, env: pysmt.environment.Environment, actual_params: list[FNode]
-    ) -> FNode:
+    def interpret(self, env: Environment, actual_params: list[FNode]) -> FNode:
         """Given a set of actual parameter, returns the 'value' of the
         function by substituting formal parameters with their actual
         values.
@@ -134,7 +135,7 @@ class Substituter(pysmt.walkers.IdentityDagWalker):
     separate calls to the substitution procedure.
     """
 
-    def __init__(self, env: pysmt.environment.Environment):
+    def __init__(self, env: Environment):
         pysmt.walkers.IdentityDagWalker.__init__(
             self, env=env, invalidate_memoization=True
         )
@@ -288,7 +289,7 @@ class MGSubstituter(Substituter):
     This is the default behavior since version 0.5
     """
 
-    def __init__(self, env: pysmt.environment.Environment):
+    def __init__(self, env: Environment):
         Substituter.__init__(self, env=env)
 
     @handles(set(op.ALL_TYPES) - op.QUANTIFIERS)

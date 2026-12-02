@@ -21,3 +21,6 @@
 
 # Apply the ruff RUF (Ruff-specific) auto-fixes (#873)
 5ef49c4c2297afcb23bc7d77edc46f7c52708e57
+
+# Apply the ruff fixes for postponed annotations (#780)
+fcf88bc78f6db492a998d0f14ba70a600fa55d48

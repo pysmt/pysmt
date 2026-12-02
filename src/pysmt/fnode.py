@@ -20,9 +20,8 @@
 from __future__ import annotations
 
 import collections
-from collections.abc import Callable
 from fractions import Fraction
-from typing import Any, Union, cast
+from typing import TYPE_CHECKING, Any, Union, cast
 
 import pysmt
 import pysmt.smtlib
@@ -97,6 +96,13 @@ from pysmt.operators import (
 from pysmt.typing import BOOL, INT, REAL, STRING, BVType, PySMTType
 from pysmt.utils import twos_complement
 
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.environment import Environment
+    from pysmt.formula import FormulaManager
+    from pysmt.substituter import FunctionInterpretation
+
 FNodeContent = collections.namedtuple("FNodeContent", ["node_type", "args", "payload"])
 
 # Infix operators convert Python constants to constants of the other operand's sort
@@ -164,8 +170,7 @@ class FNode:
     def substitute(
         self,
         subs: dict[FNode, FNode] | None = None,
-        interpretations: dict[FNode, pysmt.substituter.FunctionInterpretation]
-        | None = None,
+        interpretations: dict[FNode, FunctionInterpretation] | None = None,
     ) -> FNode:
         """Return a formula in which subformula have been substituted.
 
@@ -1044,11 +1049,11 @@ class FNode:
 # EOC FNode
 
 
-def _env() -> pysmt.environment.Environment:
+def _env() -> Environment:
     """Aux function to obtain the environment."""
     return pysmt.environment.get_env()
 
 
-def _mgr() -> pysmt.formula.FormulaManager:
+def _mgr() -> FormulaManager:
     """Aux function to obtain the formula manager."""
     return pysmt.environment.get_env().formula_manager

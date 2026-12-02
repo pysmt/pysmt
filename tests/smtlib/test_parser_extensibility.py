@@ -19,14 +19,16 @@ from __future__ import annotations
 
 import collections
 from io import StringIO
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
-from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError, UnknownSmtLibCommandError
-from pysmt.fnode import FNode
 from pysmt.smtlib.parser import SmtLibParser
-from pysmt.smtlib.parser.parser import Tokenizer
 from tests import TestCase, main
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.smtlib.parser.parser import Tokenizer
 
 TS = collections.namedtuple("TS", ["init", "trans"])
 TSFormula = collections.namedtuple("TSFormula", ["formula", "is_init"])

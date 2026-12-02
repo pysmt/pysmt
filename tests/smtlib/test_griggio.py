@@ -18,11 +18,14 @@
 from __future__ import annotations
 
 from io import StringIO
+from typing import TYPE_CHECKING
 
 from pysmt.shortcuts import reset_env
 from pysmt.smtlib.parser import SmtLibParser
-from pysmt.smtlib.script import SmtLibScript
 from tests import TestCase
+
+if TYPE_CHECKING:
+    from pysmt.smtlib.script import SmtLibScript
 
 
 class TestSmtLibParserGriggio(TestCase):

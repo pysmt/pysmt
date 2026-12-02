@@ -39,8 +39,6 @@ from __future__ import annotations
 import abc
 from typing import Any
 
-import pysmt
-
 
 class SolverOptions:
     """Solver Options shared by most solvers.
@@ -108,8 +106,9 @@ class SolverOptions:
             solver_options = {}
         self.solver_options = solver_options
 
+    # Any: each subclass configures its own solver class
     @abc.abstractmethod
-    def __call__(self, solver: pysmt.solvers.solver.Solver):  # type: ignore [name-defined]
+    def __call__(self, solver: Any):
         """Handle the setting options within solver"""
         raise NotImplementedError
 

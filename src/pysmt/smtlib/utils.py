@@ -19,8 +19,12 @@
 
 from __future__ import annotations
 
-from pysmt.fnode import FNode
+from typing import TYPE_CHECKING
+
 from pysmt.simplifier import Simplifier
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 
 class SmtLibModelValidationSimplifier(Simplifier):

@@ -31,22 +31,25 @@ environment is used (this is the default behavior of
 # Enable default deprecation warnings!
 from __future__ import annotations
 
-import os
 import warnings
-from collections.abc import Iterable, Sequence
-from fractions import Fraction
 from typing import (
     TYPE_CHECKING,
     Any,
 )
 
 if TYPE_CHECKING:
+    import os
+    from collections.abc import Iterable, Sequence
+    from fractions import Fraction
+
     import pysmt.optimization.optimizer
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
+    from pysmt.solvers.solver import Model
+    from pysmt.substituter import FunctionInterpretation
 
 import pysmt
-from pysmt.fnode import FNode
-from pysmt.logics import Logic
-from pysmt.substituter import FunctionInterpretation
 from pysmt.typing import PySMTType
 
 warnings.filterwarnings("default", module="pysmt")
@@ -65,7 +68,7 @@ from pysmt.typing import BOOL, INT, REAL, ArrayType, BVType, FunctionType, Type
 assert INT or BOOL or REAL or BVType or FunctionType or ArrayType or Type  # type: ignore[truthy-function]
 
 
-def get_env() -> pysmt.environment.Environment:
+def get_env() -> Environment:
     """Returns the global environment.
 
     :returns: The global environment
@@ -74,7 +77,7 @@ def get_env() -> pysmt.environment.Environment:
     return pysmt.environment.get_env()
 
 
-def reset_env() -> pysmt.environment.Environment:
+def reset_env() -> Environment:
     """Resets the global environment, and returns the new one.
 
     :returns: A new environment after resetting the global environment
@@ -1125,7 +1128,7 @@ def get_model(
     formula: FNode,
     solver_name: str | None = None,
     logic: str | Logic | None = None,
-) -> pysmt.solvers.solver.Model | None:
+) -> Model | None:
     """Similar to :py:func:`is_sat` but returns a model if the formula is
     satisfiable, otherwise None
 
@@ -1334,7 +1337,7 @@ def sequence_interpolant(
 
 def read_configuration(
     config_filename: str | os.PathLike,
-    environment: pysmt.environment.Environment | None = None,
+    environment: Environment | None = None,
 ):
     """Reads the pysmt configuration of the given file path and applies
     it on the specified environment. If no environment is specified,
@@ -1350,7 +1353,7 @@ def read_configuration(
 
 def write_configuration(
     config_filename: str | os.PathLike,
-    environment: pysmt.environment.Environment | None = None,
+    environment: Environment | None = None,
 ):
     """Dumps the current pysmt configuration to the specified file path
 

@@ -17,12 +17,16 @@
 #
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from typing import TYPE_CHECKING
 
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtTypeError
-from pysmt.fnode import FNode
 from pysmt.solvers.solver import Model
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable, Iterator, Mapping
+
+    from pysmt.fnode import FNode
 
 
 class EagerModel(Model):

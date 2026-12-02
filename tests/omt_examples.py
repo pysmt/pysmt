@@ -19,9 +19,8 @@ from __future__ import annotations
 
 import os.path as path
 from itertools import chain
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError
 from pysmt.logics import QF_LIA, QF_LRA
 from pysmt.optimization.goal import Goal, MaximizationGoal
@@ -45,6 +44,9 @@ from pysmt.shortcuts import (
     get_env,
 )
 from tests.optimization_utils import OMTTestCase, OptimizationTypes
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
 
 test_folder = path.dirname(path.abspath(__file__))
 omt_smt2_files_folder = path.join(test_folder, "smtlib", "omt")

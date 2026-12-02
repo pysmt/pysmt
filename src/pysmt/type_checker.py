@@ -25,20 +25,23 @@ reasoning about the type of formulae.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Sequence
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
-import pysmt
 import pysmt.operators as op
 import pysmt.typing as types
 import pysmt.walkers as walkers
 from pysmt.exceptions import PysmtTypeError
-from pysmt.fnode import FNode
 from pysmt.typing import BOOL, INT, REAL, STRING, PySMTType
+
+if TYPE_CHECKING:
+    from collections.abc import Collection, Iterable, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class SimpleTypeChecker(walkers.DagWalker):
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         walkers.DagWalker.__init__(self, env=env)
         # If `be_nice` is true, the `get_type` method will return None if
         # the type cannot be computed instead of than raising an exception.

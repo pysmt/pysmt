@@ -21,10 +21,9 @@ from __future__ import annotations
 
 import argparse
 import sys
-from typing import Any, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 from warnings import warn
 
-import pysmt.solvers
 from pysmt import __version__
 from pysmt.logics import PYSMT_LOGICS
 from pysmt.shortcuts import *
@@ -33,6 +32,10 @@ from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.script import InterpreterOMT, InterpreterSMT, SmtLibCommand
 from pysmt.solvers.smtlib import SmtLibSolver
 from pysmt.typing import BOOL, BV32, INT, REAL, BVType
+
+if TYPE_CHECKING:
+    # Qualified, since Solver is the shortcut from pysmt.shortcuts here
+    import pysmt.solvers.solver
 
 # assert done to use variables for handier export
 assert INT or REAL or BOOL or BVType or BV32  # type: ignore[truthy-function]

@@ -17,16 +17,13 @@
 #
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
-from fractions import Fraction as pyFraction
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from warnings import warn
 
 import pysmt.operators as op
 from pysmt import typing as types
 from pysmt.constants import Fraction, is_pysmt_fraction, is_pysmt_integer
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     ConvertExpressionError,
     InternalSolverError,
@@ -35,7 +32,6 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
 )
 from pysmt.fnode import FNode
-from pysmt.formula import FormulaManager
 from pysmt.logics import LIA, LRA, PYSMT_QF_LOGICS, QF_BV, QF_UFLIA, QF_UFLRA, Logic
 from pysmt.oracles import get_logic
 from pysmt.solvers.dynmsat import MSATCreateConverter, MSATCreateEnv, MSATLibLoader
@@ -49,10 +45,17 @@ from pysmt.solvers.solver import (
     SolverOptions,
     UnsatCoreSolver,
 )
-from pysmt.typing import PySMTType
 from pysmt.walkers import DagWalker
 from pysmt.walkers.generic import handles
 from pysmt.walkers.identitydag import IdentityDagWalker
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterable
+    from fractions import Fraction as pyFraction
+
+    from pysmt.environment import Environment
+    from pysmt.formula import FormulaManager
+    from pysmt.typing import PySMTType
 
 
 class MSatEnv:

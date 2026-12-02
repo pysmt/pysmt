@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 from io import StringIO
+from typing import TYPE_CHECKING
 
 import pysmt.logics as logics
 import pysmt.smtlib.commands as smtcmd
@@ -31,7 +32,6 @@ from pysmt.exceptions import (
     PysmtValueError,
     UndefinedSymbolError,
 )
-from pysmt.fnode import FNode
 from pysmt.logics import get_closer_smtlib_logic
 from pysmt.parsing import parse as hr_parse
 from pysmt.rewritings import cnf_as_set
@@ -86,6 +86,9 @@ from tests import (
     skipIfSolverNotAvailable,
 )
 from tests.examples import get_example_formulae
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 
 class TestRegressions(TestCase):

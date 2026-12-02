@@ -19,13 +19,16 @@ from __future__ import annotations
 
 import os
 from io import StringIO
+from typing import TYPE_CHECKING
 
 import pytest
 
 from pysmt.shortcuts import reset_env
 from pysmt.smtlib.parser import SmtLibParser
-from pysmt.smtlib.script import SmtLibScript
 from tests import TestCase
+
+if TYPE_CHECKING:
+    from pysmt.smtlib.script import SmtLibScript
 
 
 class TestSmtLibParserFuzzer(TestCase):

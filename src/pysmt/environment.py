@@ -23,7 +23,7 @@ FormulaManager, Simplifier, HRSerializer, SimpleTypeChecker.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
 import pysmt.formula
 import pysmt.oracles
@@ -32,6 +32,25 @@ import pysmt.simplifier
 import pysmt.substituter
 import pysmt.type_checker
 import pysmt.typing
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.factory import Factory
+    from pysmt.formula import FormulaManager
+    from pysmt.oracles import (
+        AtomsOracle,
+        FreeVarsOracle,
+        QuantifierOracle,
+        SizeOracle,
+        TheoryOracle,
+        TypesOracle,
+    )
+    from pysmt.printers import HRSerializer
+    from pysmt.simplifier import Simplifier
+    from pysmt.substituter import Substituter
+    from pysmt.type_checker import SimpleTypeChecker
+    from pysmt.typing import TypeManager
 
 
 class Environment:
@@ -96,57 +115,57 @@ class Environment:
         self.dwf: dict[tuple[int, type], Callable] = {}
 
     @property
-    def formula_manager(self) -> pysmt.formula.FormulaManager:
+    def formula_manager(self) -> FormulaManager:
         return self._formula_manager
 
     @property
-    def type_manager(self) -> pysmt.typing.TypeManager:
+    def type_manager(self) -> TypeManager:
         return self._type_manager
 
     @property
-    def simplifier(self) -> pysmt.simplifier.Simplifier:
+    def simplifier(self) -> Simplifier:
         return self._simplifier
 
     @property
-    def serializer(self) -> pysmt.printers.HRSerializer:
+    def serializer(self) -> HRSerializer:
         return self._serializer
 
     @property
-    def substituter(self) -> pysmt.substituter.Substituter:
+    def substituter(self) -> Substituter:
         return self._substituter
 
     @property
-    def stc(self) -> pysmt.type_checker.SimpleTypeChecker:
+    def stc(self) -> SimpleTypeChecker:
         """Get the Simple Type Checker"""
         return self._stc
 
     @property
-    def qfo(self) -> pysmt.oracles.QuantifierOracle:
+    def qfo(self) -> QuantifierOracle:
         """Get the Quantifier Oracle"""
         return self._qfo
 
     @property
-    def ao(self) -> pysmt.oracles.AtomsOracle:
+    def ao(self) -> AtomsOracle:
         """Get the Atoms Oracle"""
         return self._ao
 
     @property
-    def theoryo(self) -> pysmt.oracles.TheoryOracle:
+    def theoryo(self) -> TheoryOracle:
         """Get the Theory Oracle"""
         return self._theoryo
 
     @property
-    def typeso(self) -> pysmt.oracles.TypesOracle:
+    def typeso(self) -> TypesOracle:
         """Get the Types Oracle"""
         return self._typeso
 
     @property
-    def fvo(self) -> pysmt.oracles.FreeVarsOracle:
+    def fvo(self) -> FreeVarsOracle:
         """Get the FreeVars Oracle"""
         return self._fvo
 
     @property
-    def sizeo(self) -> pysmt.oracles.SizeOracle:
+    def sizeo(self) -> SizeOracle:
         """Get the Size Oracle"""
         return self._sizeo
 
@@ -174,7 +193,7 @@ class Environment:
         return self.dwf.get((nodetype, walker_class))
 
     @property
-    def factory(self) -> pysmt.factory.Factory:
+    def factory(self) -> Factory:
         import pysmt.factory
 
         if self._factory is None:

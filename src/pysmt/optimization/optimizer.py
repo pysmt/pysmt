@@ -18,21 +18,25 @@
 from __future__ import annotations
 
 import warnings
-from collections.abc import Callable, Iterator, Sequence
 from fractions import Fraction
 from typing import (
+    TYPE_CHECKING,
     Any,
     cast,
 )
 
 from pysmt.constants import is_pysmt_fraction, is_pysmt_integer
-from pysmt.environment import Environment
 from pysmt.exceptions import GoalNotSupportedError, PysmtValueError
-from pysmt.fnode import FNode
 from pysmt.logics import BV, LIA, LRA, QF_LIRA, Logic
 from pysmt.optimization.goal import Goal, MaximizationGoal, MaxSMTGoal, MinimizationGoal
 from pysmt.solvers.solver import Model, Solver
 from pysmt.typing import INT, REAL, _BVType, is_bv_type
+
+if TYPE_CHECKING:
+    from collections.abc import Callable, Iterator, Sequence
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class Optimizer(Solver):

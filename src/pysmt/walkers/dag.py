@@ -17,11 +17,13 @@
 #
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import pysmt
-from pysmt.fnode import FNode
 from pysmt.walkers.generic import Walker
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 class DagWalker(Walker):
@@ -42,7 +44,7 @@ class DagWalker(Walker):
 
     def __init__(
         self,
-        env: pysmt.environment.Environment | None = None,
+        env: Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         """The flag ``invalidate_memoization`` can be used to clear the cache

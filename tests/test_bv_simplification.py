@@ -17,9 +17,8 @@
 #
 from __future__ import annotations
 
-from collections.abc import Callable
+from typing import TYPE_CHECKING
 
-from pysmt.fnode import FNode
 from pysmt.logics import QF_BV
 from pysmt.shortcuts import (
     BV,
@@ -60,6 +59,11 @@ from pysmt.shortcuts import (
 )
 from pysmt.typing import BVType
 from tests import TestCase, main, skipIfSolverNotAvailable
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
+
+    from pysmt.fnode import FNode
 
 
 class TestBvSimplification(TestCase):

@@ -22,7 +22,6 @@ from enum import Enum
 from math import ceil, log
 
 from pysmt.exceptions import SolverAPINotFound
-from pysmt.fnode import FNode
 
 try:
     import pyboolector
@@ -46,6 +45,8 @@ except ImportError as ex:
     raise SolverAPINotFound from ex
 
 
+from typing import TYPE_CHECKING
+
 from pysmt.constants import to_python_integer
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
 from pysmt.exceptions import (
@@ -64,6 +65,9 @@ from pysmt.solvers.solver import (
 )
 from pysmt.typing import is_array_type, is_bv_type
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from pysmt.fnode import FNode
 
 
 class BoolectorOptions(SolverOptions):

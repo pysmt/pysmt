@@ -20,13 +20,17 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from collections.abc import Iterable as CollectionsIterable
 from typing import (
+    TYPE_CHECKING,
     Any,
     cast,
 )
 
 import pysmt.exceptions
 import pysmt.operators as op
-from pysmt.fnode import FNode
+
+if TYPE_CHECKING:
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
 
 
 # NodeType to Function Name
@@ -84,12 +88,12 @@ class Walker(metaclass=MetaNodeTypeHandler):
     Do not subclass directly, use DagWalker or TreeWalker, instead.
     """
 
-    def __init__(self, env: pysmt.environment.Environment | None = None):
+    def __init__(self, env: Environment | None = None):
         if env is None:
             import pysmt.environment
 
             env = pysmt.environment.get_env()
-        self.env: pysmt.environment.Environment = env
+        self.env: Environment = env
 
     def set_function(self, function, *node_types):
         """Instance-based walkers (<=0.6.0) are no longer supported.

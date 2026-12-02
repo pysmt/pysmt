@@ -22,14 +22,12 @@ import ctypes.util
 import glob
 import importlib.util
 import os
-from fractions import Fraction as pyFraction
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 from warnings import warn
 
 import pysmt.logics
 from pysmt.constants import Fraction, is_pysmt_integer
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
-from pysmt.environment import Environment
 from pysmt.exceptions import (
     InternalSolverError,
     NonLinearError,
@@ -38,12 +36,18 @@ from pysmt.exceptions import (
     SolverAPINotFound,
     SolverReturnedUnknownResultError,
 )
-from pysmt.fnode import FNode
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.smtlib import SmtLibBasicSolver
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
 from pysmt.typing import PySMTType, _BVType, _FunctionType
 from pysmt.walkers import DagWalker
+
+if TYPE_CHECKING:
+    from fractions import Fraction as pyFraction
+
+    from pysmt.environment import Environment
+    from pysmt.fnode import FNode
+    from pysmt.logics import Logic
 
 _find_library = ctypes.util.find_library
 
@@ -106,7 +110,7 @@ STATUS_UNSAT = 4
 PRINTING_WIDTH = 999999999
 
 
-def yices_logic(pysmt_logic: pysmt.logics.Logic) -> str:
+def yices_logic(pysmt_logic: Logic) -> str:
     """Return a Yices String representing the given pySMT logic."""
     ylogic = str(pysmt_logic)
     if ylogic == "QF_BOOL":
@@ -183,7 +187,7 @@ class YicesSolver(SmtLibBasicSolver):
     )
     OptionsClass = YicesOptions
 
-    def __init__(self, environment: Environment, logic: pysmt.logics.Logic, **options):
+    def __init__(self, environment: Environment, logic: Logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
 
         self.declarations: set[FNode] = set()
