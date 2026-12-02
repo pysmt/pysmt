@@ -43,7 +43,6 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         pysmt.walkers.DagWalker.__init__(self, env=env)
         self.manager = self.env.formula_manager
         self._validate_simplifications: str | None = None
-        self.original_walk = self.walk
 
     @property
     def validate_simplifications(self) -> str | None:
@@ -56,17 +55,16 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         NOTE: This can be very expensive, and should be used for debug
         and testing only.
         """
-        if value:
-            self.walk = self.walk_debug  # type: ignore [method-assign]
-        else:
-            # Restore original walk method
-            self.walk = self.original_walk  # type: ignore [method-assign]
-
         self._validate_simplifications = value
 
     def simplify(self, formula: FNode) -> FNode:
         """Performs simplification of the given formula."""
         return self.walk(formula)
+
+    def walk(self, formula: FNode, **kwargs: Any) -> FNode:
+        if self._validate_simplifications:
+            return self.walk_debug(formula, **kwargs)
+        return pysmt.walkers.DagWalker.walk(self, formula, **kwargs)
 
     def _get_key(self, formula: FNode, **kwargs) -> FNode:
         return formula
@@ -1192,6 +1190,10 @@ class BddSimplifier(Simplifier):
             assert is_valid(Iff(old, new), solver_name=sname), (
                 f"Was: {old!s} \n Obtained: {new!s}\n"
             )
+
+    def walk(self, formula: FNode, **kwargs: Any) -> FNode:
+        # The validation applies to the result of simplify() (see _validate)
+        return pysmt.walkers.DagWalker.walk(self, formula, **kwargs)
 
     def abstract_and_simplify(self, formula: FNode) -> FNode:
         abs_formula = self.walk(formula)

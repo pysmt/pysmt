@@ -370,7 +370,7 @@ def Equals(left: FNode, right: FNode) -> FNode:
     return get_env().formula_manager.Equals(left, right)
 
 
-def NotEquals(left: FNode, right: FNode):
+def NotEquals(left: FNode, right: FNode) -> FNode:
     r""".. math:: l != r"""
     return get_env().formula_manager.NotEquals(left, right)
 
@@ -432,7 +432,7 @@ def Symbol(name: str, typename: PySMTType = types.BOOL) -> FNode:
     return get_env().formula_manager.Symbol(name, typename)
 
 
-def FreshSymbol(typename: PySMTType = types.BOOL, template: str | None = None):
+def FreshSymbol(typename: PySMTType = types.BOOL, template: str | None = None) -> FNode:
     """Returns a symbol with a fresh name and given type.
 
     :param typename: Specify the typename
@@ -991,7 +991,7 @@ def StrCharAt(string: FNode, index: FNode) -> FNode:
     return get_env().formula_manager.StrCharAt(string, index)
 
 
-def StrConcat(*args) -> FNode:
+def StrConcat(*args: FNode | Sequence[FNode]) -> FNode:
     """Returns the concatenation of n Strings.
 
     s1, s2, ..., and sn are String terms.
@@ -1119,7 +1119,7 @@ def Array(
 ## Shortcuts for Solvers Factory
 ##
 def Solver(
-    name: str | None = None, logic: str | Logic | None = None, **kwargs
+    name: str | None = None, logic: str | Logic | None = None, **kwargs: Any
 ) -> pysmt.solvers.solver.Solver:
     """Returns a solver.
 
@@ -1134,7 +1134,7 @@ def UnsatCoreSolver(
     name: str | None = None,
     logic: str | Logic | None = None,
     unsat_cores_mode: str = "all",
-    **kwargs,
+    **kwargs: Any,
 ) -> pysmt.solvers.solver.UnsatCoreSolver:
     """Returns a solver supporting unsat core extraction.
 
@@ -1179,7 +1179,7 @@ def Interpolator(
 def Portfolio(
     solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
     logic: str | Logic,
-    **options,
+    **options: Any,
 ) -> pysmt.solvers.portfolio.Portfolio:
     """Creates a portfolio using the specified solvers.
 
@@ -1213,7 +1213,7 @@ def Portfolio(
 
 
 def Optimizer(
-    name: str | None = None, logic: str | Logic | None = None, **options
+    name: str | None = None, logic: str | Logic | None = None, **options: Any
 ) -> pysmt.optimization.optimizer.Optimizer:
     """Returns an Optimizer
 
@@ -1466,9 +1466,9 @@ def sequence_interpolant(
 
 
 def read_configuration(
-    config_filename: str | os.PathLike,
+    config_filename: str | os.PathLike[str],
     environment: Environment | None = None,
-):
+) -> None:
     """Reads the pysmt configuration of the given file path and applies
     it on the specified environment. If no environment is specified,
     the top-level environment will be used.
@@ -1482,9 +1482,9 @@ def read_configuration(
 
 
 def write_configuration(
-    config_filename: str | os.PathLike,
+    config_filename: str | os.PathLike[str],
     environment: Environment | None = None,
-):
+) -> None:
     """Dumps the current pysmt configuration to the specified file path
 
     :param config_filename: Specify the name of the config file
@@ -1507,7 +1507,7 @@ def read_smtlib(fname: str) -> FNode:
     return pysmt.smtlib.parser.get_formula_fname(fname)
 
 
-def write_smtlib(formula: FNode, fname: str | os.PathLike):
+def write_smtlib(formula: FNode, fname: str | os.PathLike[str]) -> None:
     """Writes the given formula in Smt-Lib format to the given file.
 
     :param formula: Specify the SMT formula to be written

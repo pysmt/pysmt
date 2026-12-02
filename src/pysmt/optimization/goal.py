@@ -28,8 +28,7 @@ from pysmt.oracles import get_logic
 
 if TYPE_CHECKING:
     from collections.abc import Callable
-
-    from pysmt.constants import Fraction
+    from fractions import Fraction
 
 
 class Goal:

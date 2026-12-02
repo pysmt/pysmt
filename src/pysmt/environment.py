@@ -23,7 +23,7 @@ FormulaManager, Simplifier, HRSerializer, SimpleTypeChecker.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pysmt.formula
 import pysmt.oracles
@@ -35,6 +35,7 @@ import pysmt.typing
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+    from types import TracebackType
 
     from pysmt.factory import Factory
     from pysmt.formula import FormulaManager
@@ -77,7 +78,7 @@ class Environment:
     AtomsOracleClass = pysmt.oracles.AtomsOracle
     TypesOracleClass = pysmt.oracles.TypesOracle
 
-    def __init__(self):
+    def __init__(self) -> None:
         self._stc = self.TypeCheckerClass(self)
         self._formula_manager = self.FormulaManagerClass(self)
         # NOTE: Both Simplifier and Substituter keep an internal copy
@@ -93,7 +94,7 @@ class Environment:
         self._typeso = self.TypesOracleClass(self)
         self._type_manager = self.TypeManagerClass(self)
 
-        self._factory = None
+        self._factory: Factory | None = None
         # Configurations
         self.enable_infix_notation = False
         self.enable_div_by_0 = True
@@ -112,7 +113,7 @@ class Environment:
         # keyed by (nodetype, walker_class). Kept local to this
         # environment so registrations never leak across environments.
         # See: add_dynamic_walker_function
-        self.dwf: dict[tuple[int, type], Callable] = {}
+        self.dwf: dict[tuple[int, type], Callable[..., Any]] = {}
 
     @property
     def formula_manager(self) -> FormulaManager:
@@ -169,7 +170,9 @@ class Environment:
         """Get the Size Oracle"""
         return self._sizeo
 
-    def add_dynamic_walker_function(self, nodetype, walker, function):
+    def add_dynamic_walker_function(
+        self, nodetype: int, walker: type, function: Callable[..., Any]
+    ) -> None:
         """Dynamically bind the given function to the walker for the nodetype.
 
         This function enables the extension of walkers for new
@@ -184,7 +187,9 @@ class Environment:
         assert key not in self.dwf, "Dynamic Walker Redefinition!"
         self.dwf[key] = function
 
-    def get_dynamic_walker_function(self, nodetype, walker_class):
+    def get_dynamic_walker_function(
+        self, nodetype: int, walker_class: type
+    ) -> Callable[..., Any] | None:
         """Return the handler registered for (nodetype, walker_class), or None.
 
         Used by :py:meth:`pysmt.walkers.generic.Walker.super` to
@@ -205,7 +210,12 @@ class Environment:
         push_env(self)
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         """Remove environment from global stack."""
         pop_env()
 
@@ -221,7 +231,7 @@ def get_env() -> Environment:
     return ENVIRONMENTS_STACK[-1]
 
 
-def push_env(env: Environment | None = None):
+def push_env(env: Environment | None = None) -> None:
     """Push a env in the stack. If env is None, a new Environment is created."""
     if env is None:
         env = Environment()

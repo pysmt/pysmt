@@ -123,7 +123,7 @@ class MathSAT5Model(Model):
             self.environment.stc.get_type(formula).is_real_type()
             and val.is_int_constant()
         ):
-            val = self.environment.formula_manager.Real(val.constant_value())
+            val = self.environment.formula_manager.Real(val.int_constant_value())
         return val
 
     def iterator_over(self, language):
@@ -147,7 +147,7 @@ class MathSAT5Model(Model):
                     self.environment.stc.get_type(pt).is_real_type()
                     and pv.is_int_constant()
                 ):
-                    pv = self.environment.formula_manager.Real(pv.constant_value())
+                    pv = self.environment.formula_manager.Real(pv.int_constant_value())
                 yield (pt, pv)
 
         self._msat_lib.msat_destroy_model_iterator(it)
@@ -299,7 +299,7 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
         return None
 
     @clear_pending_pop
-    def _solve(self, assumptions: list[FNode] | None = None) -> bool:
+    def _solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         res = None
         bool_ass = []
         other_ass = []

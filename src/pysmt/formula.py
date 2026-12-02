@@ -87,22 +87,18 @@ class FormulaManager:
         ] = {}
         self.string_constants: dict[str, FNode] = {}
 
-        self.true_formula = self.create_node(
+        self.true_formula: FNode = self.create_node(
             node_type=op.BOOL_CONSTANT, args=(), payload=True
         )
-        self.false_formula = self.create_node(
+        self.false_formula: FNode = self.create_node(
             node_type=op.BOOL_CONSTANT, args=(), payload=False
         )
         self._normalizer: FormulaContextualizer | None = None
 
-    def _do_type_check_real(self, formula: FNode):
-        assert self.get_type is not None
+    def _do_type_check(self, formula: FNode) -> None:
+        if self.get_type is None:
+            self.get_type = self.env.stc.get_type
         self.get_type(formula)
-
-    def _do_type_check(self, formula: FNode):
-        self.get_type = self.env.stc.get_type
-        self._do_type_check = self._do_type_check_real  # type: ignore[method-assign]
-        return self._do_type_check(formula)
 
     def create_node(
         self, node_type: int, args: tuple[FNode, ...], payload: Any | None = None
@@ -310,7 +306,7 @@ class FormulaManager:
         """
         return self.create_node(node_type=op.EQUALS, args=(left, right))
 
-    def NotEquals(self, left: FNode, right: FNode):
+    def NotEquals(self, left: FNode, right: FNode) -> FNode:
         """Creates an expression of the form: left != right"""
         return self.Not(self.Equals(left, right))
 
@@ -1246,21 +1242,25 @@ class FormulaContextualizer(IdentityDagWalker):
         IdentityDagWalker.__init__(self, env=env)
         self.type_normalize = self.env.type_manager.normalize
 
-    def walk_symbol(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
+    def walk_symbol(
+        self, formula: FNode, args: Sequence[FNode], **kwargs: Any
+    ) -> FNode:
         # Recreate the Symbol taking into account the type information
         ty = formula.symbol_type()
         newty = self.type_normalize(ty)
         return self.mgr.Symbol(formula.symbol_name(), newty)
 
     def walk_array_value(
-        self, formula: FNode, args: Sequence[FNode], **kwargs
+        self, formula: FNode, args: Sequence[FNode], **kwargs: Any
     ) -> FNode:
         # Recreate the ArrayValue taking into account the type information
         assign = dict(zip(args[1::2], args[2::2], strict=True))
         ty = self.type_normalize(formula.array_value_index_type())
         return self.mgr.Array(ty, args[0], assign)
 
-    def walk_function(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
+    def walk_function(
+        self, formula: FNode, args: Sequence[FNode], **kwargs: Any
+    ) -> FNode:
         # We re-create the symbol name
         old_name = formula.function_name()
         new_name = self.walk_symbol(old_name, ())

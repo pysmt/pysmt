@@ -123,6 +123,29 @@ The following changes affect users upgrading from 0.10:
   MathSAT, OptiMathSAT, Yices and PicoSAT releases. ``just solver-updates``
   prints the same report locally (#871).
 
+* pySMT ships its type information (``py.typed``), so type checkers use
+  the annotations of the installed package. The public API
+  (``pysmt.shortcuts``, ``pysmt.fnode``, ``pysmt.formula``,
+  ``pysmt.typing``, ``pysmt.environment``, ``pysmt.exceptions`` and
+  ``pysmt.solvers.solver``) is checked with mypy in strict mode.
+  ``DagWalker`` is generic in the result of the walk (e.g.
+  ``Simplifier`` is a ``DagWalker[FNode]``). ``pysmt.typing`` has the
+  functions ``is_bool_type``, ``is_int_type``, ``is_real_type``,
+  ``is_string_type``, ``is_bv_type``, ``is_array_type`` and
+  ``is_function_type``, which narrow a ``PySMTType`` to its class, so
+  that type checkers accept ``t.width`` after ``is_bv_type(t)`` (#804),
+  and ``BVType`` and ``ArrayType`` return the concrete classes.
+  ``FNode`` has the accessors ``bool_constant_value``,
+  ``int_constant_value``, ``real_constant_value`` and
+  ``string_constant_value``, and ``pysmt.constants.ConstantValue`` is
+  the type of the values returned by ``constant_value()`` and
+  ``get_py_value()``. ``from pysmt.shortcuts import *`` no longer
+  imports the modules and typing helpers that it exposed by accident
+  (``os``, ``types``, ``config``, ``warnings``, ``pysmt``, ``Any``,
+  ``Optional``, ``Iterable``, ``Sequence`` and ``TYPE_CHECKING``).
+  ``just verifytypes`` checks the type completeness reported by
+  ``pyright --verifytypes`` (#780).
+
 **Solvers**:
 
 * cvc5 upgraded to 1.4.2 (#867).

@@ -484,7 +484,7 @@ class TestBasic(TestCase):
             with Solver(name=sname) as solver:
                 with self.assertRaises(PysmtTypeError):
                     solver.add_assertion(f1)
-                self.assertIsNone(solver.add_assertion(f2))
+                solver.add_assertion(f2)
 
     def test_get_value_of_function(self):
         """get_value on a function should raise an exception."""

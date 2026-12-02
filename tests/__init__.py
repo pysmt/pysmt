@@ -45,9 +45,6 @@ class TestCase(unittest.TestCase):
     def tearDown(self):
         pass
 
-    if "assertRaisesRegex" not in dir(unittest.TestCase):
-        assertRaisesRegex = unittest.TestCase.assertRaisesRegexp  # type: ignore[attr-defined]
-
     def assertValid(
         self,
         formula: FNode,

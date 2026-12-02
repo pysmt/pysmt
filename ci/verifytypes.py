@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 # Percentage: the score measured when the floor was last raised, rounded down
-FLOOR = 28.6
+FLOOR = 31.6
 
 # pyright exits with 1 whenever the score is under 100%, so only the JSON matters
 proc = subprocess.run(

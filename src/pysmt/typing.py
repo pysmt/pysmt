@@ -39,7 +39,6 @@ from typing import (
     Any,
     Literal,
     TypeGuard,
-    cast,
     overload,
 )
 
@@ -73,14 +72,14 @@ class PySMTType:
         if decl:
             self.decl = decl
             self.basename: str | None = decl.name
-            self.arity = decl.arity
+            self.arity: int = decl.arity
             if (args and self.arity != len(args)) or (not args and self.arity != 0):
                 assert args is not None
                 raise PysmtValueError(
                     "Invalid number of arguments. "
                     f"Expected {self.arity}, got {len(args)}."
                 )
-            self.custom_type = decl.custom_type
+            self.custom_type: bool = decl.custom_type
         else:
             self.basename = basename
             self.arity = len(args) if args else 0
@@ -134,7 +133,7 @@ class PySMTType:
     def __ne__(self, other: object) -> bool:
         return not self.__eq__(other)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         if self.name is None:
             return self.__class__.__name__
         return self.name
@@ -160,7 +159,7 @@ class PySMTType:
 
 # Basic Types Declarations
 class _BoolType(PySMTType):
-    def __init__(self):
+    def __init__(self) -> None:
         decl = _TypeDecl("Bool", 0)
         PySMTType.__init__(self, decl=decl, args=None)
 
@@ -169,7 +168,7 @@ class _BoolType(PySMTType):
 
 
 class _IntType(PySMTType):
-    def __init__(self):
+    def __init__(self) -> None:
         decl = _TypeDecl("Int", 0)
         PySMTType.__init__(self, decl=decl, args=None)
 
@@ -178,7 +177,7 @@ class _IntType(PySMTType):
 
 
 class _RealType(PySMTType):
-    def __init__(self):
+    def __init__(self) -> None:
         decl = _TypeDecl("Real", 0)
         PySMTType.__init__(self, decl=decl, args=None)
 
@@ -187,7 +186,7 @@ class _RealType(PySMTType):
 
 
 class _StringType(PySMTType):
-    def __init__(self):
+    def __init__(self) -> None:
         decl = _TypeDecl("String", 0)
         PySMTType.__init__(self, decl=decl, args=None)
 
@@ -355,10 +354,10 @@ class _TypeDecl:
 
     def __init__(self, name: str, arity: int):
         self.name = name
-        self.arity = arity
-        self.custom_type = False
+        self.arity: int = arity
+        self.custom_type: bool = False
 
-    def __call__(self, *args):
+    def __call__(self, *args: PySMTType) -> PySMTType:
         from pysmt.environment import get_env
 
         env = get_env()
@@ -372,7 +371,7 @@ class _TypeDecl:
     def __str__(self) -> str:
         return f"{self.name}/{self.arity}"
 
-    def set_custom_type_flag(self):
+    def set_custom_type_flag(self) -> None:
         assert not self.custom_type
         self.custom_type = True
 
@@ -380,7 +379,7 @@ class _TypeDecl:
 # EOC _TypeDecl
 
 
-def _check_sort_name(name: str):
+def _check_sort_name(name: str) -> None:
     if not is_smtlib_symbol(name):
         raise PysmtValueError(
             f"Sort name {name!r} cannot be represented in SMT-LIB: "
@@ -402,7 +401,7 @@ class PartialType:
     def __str__(self) -> str:
         return f"PartialType({self.name})"
 
-    def __call__(self, *args: PySMTType | _TypeDecl):
+    def __call__(self, *args: PySMTType | _TypeDecl) -> PySMTType:
         return self.definition(*args)
 
 
@@ -439,7 +438,7 @@ class TypeManager:
         self.load_global_types()
         self.environment = environment
 
-    def load_global_types(self):
+    def load_global_types(self) -> None:
         """Register basic global types within the TypeManager."""
         for bvtype in (BV1, BV8, BV16, BV32, BV64, BV128):
             self._bv_types[bvtype.width] = bvtype
@@ -582,8 +581,8 @@ class TypeManager:
                     or ty.is_string_type()
                 ):
                     myty = ty
-                elif ty.is_bv_type():
-                    myty = self.BVType(cast("_BVType", ty).width)
+                elif is_bv_type(ty):
+                    myty = self.BVType(ty.width)
                 else:
                     myty = self.Type(assert_not_none(ty.basename), arity=0)
                 typemap[ty] = myty
@@ -598,15 +597,15 @@ class TypeManager:
                     stack.append(ty)
                     stack += missing
                 else:
-                    if ty.is_array_type():
-                        index_type = typemap[cast("_ArrayType", ty).index_type]
-                        elem_type = typemap[cast("_ArrayType", ty).elem_type]
+                    if is_array_type(ty):
+                        index_type = typemap[ty.index_type]
+                        elem_type = typemap[ty.elem_type]
                         myty = self.ArrayType(index_type, elem_type)
-                    elif ty.is_function_type():
+                    elif is_function_type(ty):
                         param_types: tuple[PySMTType, ...] = tuple(
-                            typemap[a] for a in cast("_FunctionType", ty).param_types
+                            typemap[a] for a in ty.param_types
                         )
-                        return_type = typemap[cast("_FunctionType", ty).return_type]
+                        return_type = typemap[ty.return_type]
                         myty = self.FunctionType(return_type, param_types)
                     else:
                         # Custom Type
@@ -625,12 +624,12 @@ class TypeManager:
 
 
 # Util
-def assert_is_type(target: Any, func_name: str):
+def assert_is_type(target: Any, func_name: str) -> None:
     if not isinstance(target, PySMTType):
         raise PysmtValueError(f"Invalid type '{target}' in {func_name}.")
 
 
-def assert_are_types(targets: Iterable[Any], func_name: str):
+def assert_are_types(targets: Iterable[Any], func_name: str) -> None:
     for target in targets:
         assert_is_type(target, func_name)
 

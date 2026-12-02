@@ -114,6 +114,28 @@ module = [
 ignore_missing_imports = true
 follow_imports = "skip"
 
+# The per-module flags of --strict (strict itself is global), on the public API
+[[tool.mypy.overrides]]
+module = [
+    "pysmt.typing",
+    "pysmt.fnode",
+    "pysmt.formula",
+    "pysmt.shortcuts",
+    "pysmt.environment",
+    "pysmt.exceptions",
+    "pysmt.solvers.solver",
+]
+disallow_any_generics = true
+disallow_subclassing_any = true
+disallow_untyped_calls = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+disallow_untyped_decorators = true
+warn_return_any = true
+implicit_reexport = false
+strict_equality = true
+extra_checks = true
+
 [tool.coverage.run]
 omit = ["src/pysmt/cmd/*", "tests/*"]
 

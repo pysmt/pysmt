@@ -261,7 +261,7 @@ class Z3Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
         return Z3Model(self.environment, self.z3.model())
 
     @clear_pending_pop
-    def _solve(self, assumptions: list[FNode] | None = None) -> bool:
+    def _solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         if assumptions is not None:
             bool_ass = []
             other_ass = []

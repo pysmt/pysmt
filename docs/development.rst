@@ -138,11 +138,14 @@ formatting, with a line length of 88 columns. The enabled rule families
 are pycodestyle (``E``, ``W``), Pyflakes (``F``), isort (``I``),
 pyupgrade (``UP``), flake8-bugbear (``B``), flake8-comprehensions
 (``C4``), flake8-pie (``PIE``), Perflint (``PERF``), flake8-simplify
-(``SIM``) and the Ruff-specific rules (``RUF``), plus two single rules:
-``PGH003`` rejects ``# type: ignore`` comments without an error code, and
-``TID251`` rejects imports of ``typing_extensions``, which is not a
-runtime dependency and may only be imported under ``if TYPE_CHECKING:``
-(with ``# noqa: TID251``). The rules and the exceptions are configured
+(``SIM``), flake8-type-checking (``TC``) and the Ruff-specific rules
+(``RUF``), plus two single rules: ``PGH003`` rejects ``# type: ignore``
+comments without an error code, and ``TID251`` rejects imports of
+``typing_extensions``, which is not a runtime dependency and may only be
+imported under ``if TYPE_CHECKING:`` (with ``# noqa: TID251``). Every
+module of the package and of the tests starts with ``from __future__
+import annotations``, and the imports needed only by annotations go
+under ``if TYPE_CHECKING:``. The rules and the exceptions are configured
 in ``pyproject.toml``. ``just format`` fixes most issues, and ``just
 lint`` checks what the CI checks.
 
@@ -173,6 +176,10 @@ Tests in pySMT are developed using python's built-in testing framework
 
 Extra arguments are passed to pytest. Tests that take more than 10
 seconds should be marked with ``@pytest.mark.slow``.
+
+``tests/typing/`` contains ``assert_type`` checks of the public API.
+mypy checks them as part of ``just typecheck``, and pytest does not
+collect them.
 
 Finally, tests are run across a wide range of solvers, versions of
 python and operating systems using GitHub Actions. The workflow
