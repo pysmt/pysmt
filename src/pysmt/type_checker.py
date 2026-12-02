@@ -77,40 +77,40 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.AND, op.OR, op.NOT, op.IMPLIES, op.IFF)
     def walk_bool_to_bool(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, BOOL, BOOL)
 
     def walk_real_to_bool(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, REAL, BOOL)
 
     @walkers.handles(op.TOREAL)
     def walk_int_to_real(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, INT, REAL)
 
     @walkers.handles(op.TOINT)
     def walk_real_to_int(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, REAL, INT)
 
     def walk_real_to_real(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, REAL, REAL)
 
     @walkers.handles(op.PLUS, op.MINUS, op.TIMES, op.DIV)
     def walk_realint_to_realint(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         rval = self.walk_type_to_type(formula, args, REAL, REAL)
@@ -123,7 +123,7 @@ class SimpleTypeChecker(walkers.DagWalker):
     @walkers.handles(op.BV_UDIV, op.BV_UREM, op.BV_LSHL, op.BV_LSHR)
     @walkers.handles(op.BV_SDIV, op.BV_SREM, op.BV_ASHR)
     def walk_bv_to_bv(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         # We check that all children are BV and the same size
@@ -135,34 +135,34 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.STR_CONCAT, op.STR_REPLACE)
     def walk_str_to_str(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, STRING, STRING)
 
     @walkers.handles(op.STR_LENGTH, op.STR_TO_INT)
     def walk_str_to_int(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, STRING, INT)
 
     @walkers.handles(op.STR_CONTAINS, op.STR_PREFIXOF, op.STR_SUFFIXOF)
     def walk_str_to_bool(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, STRING, BOOL)
 
     @walkers.handles(op.INT_TO_STR)
     def walk_int_to_str(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         return self.walk_type_to_type(formula, args, INT, STRING)
 
     def walk_bv_comp(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # We check that all children are BV and the same size
         a, b = args
@@ -172,7 +172,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.BV_ULT, op.BV_ULE, op.BV_SLT, op.BV_SLE)
     def walk_bv_to_bool(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         width = cast("types._BVType", args[0]).width
@@ -182,7 +182,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return BOOL
 
     def walk_bv_tonatural(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         if args[0].is_bv_type():
@@ -190,7 +190,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_bv_concat(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # Width of BV operators are computed at construction time.
         # The type-checker only verifies that they are indeed
@@ -206,7 +206,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return self.env.type_manager.BVType(target_width)
 
     def walk_bv_extract(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         arg = args[0]
         if not arg.is_bv_type():
@@ -225,7 +225,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.BV_ROL, op.BV_ROR)
     def walk_bv_rotate(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         target_width = formula.bv_width()
@@ -237,7 +237,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.BV_ZEXT, op.BV_SEXT)
     def walk_bv_extend(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         target_width = formula.bv_width()
@@ -246,7 +246,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return self.env.type_manager.BVType(target_width)
 
     def walk_equals(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         if args[0].is_bool_type():
@@ -261,14 +261,14 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.LE, op.LT)
     def walk_math_relation(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         if args[0].is_real_type():
             return self.walk_type_to_type(formula, args, REAL, BOOL)
         return self.walk_type_to_type(formula, args, INT, BOOL)
 
-    def walk_ite(self, formula: FNode, args: list[PySMTType], **kwargs) -> Any:
+    def walk_ite(self, formula: FNode, args: Sequence[PySMTType], **kwargs) -> Any:
         assert formula is not None
         if None in args:
             return None
@@ -278,7 +278,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.BOOL_CONSTANT)
     def walk_identity_bool(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -287,7 +287,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.REAL_CONSTANT, op.ALGEBRAIC_CONSTANT)
     def walk_identity_real(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -296,7 +296,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.INT_CONSTANT)
     def walk_identity_int(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -305,7 +305,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.STR_CONSTANT)
     def walk_identity_string(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -314,7 +314,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.BV_CONSTANT)
     def walk_identity_bv(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -322,7 +322,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return self.env.type_manager.BVType(formula.bv_width())
 
     def walk_symbol(
-        self, formula: FNode, args: list[Any], **kwargs
+        self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         assert len(args) == 0
@@ -330,7 +330,7 @@ class SimpleTypeChecker(walkers.DagWalker):
 
     @walkers.handles(op.FORALL, op.EXISTS)
     def walk_quantifier(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         assert formula is not None
@@ -340,7 +340,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_function(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         name = formula.function_name()
         assert name.is_symbol()
@@ -359,7 +359,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return cast("types._FunctionType", tp).return_type
 
     def walk_str_charat(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if len(args) == 2 and args[0].is_string_type() and args[1].is_int_type():
@@ -367,7 +367,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_str_indexof(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if (
@@ -380,7 +380,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_str_substr(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if (
@@ -393,7 +393,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_array_select(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if None in args:
@@ -406,7 +406,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_array_store(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if None in args:
@@ -420,7 +420,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return None
 
     def walk_array_value(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         assert formula is not None
         if None in args:
@@ -436,7 +436,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         return self.env.type_manager.ArrayType(idx_type, default_type)
 
     def walk_pow(
-        self, formula: FNode, args: list[PySMTType], **kwargs
+        self, formula: FNode, args: Sequence[PySMTType], **kwargs
     ) -> PySMTType | None:
         if args[0] != args[1]:
             return None

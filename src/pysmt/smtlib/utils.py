@@ -24,6 +24,8 @@ from typing import TYPE_CHECKING
 from pysmt.simplifier import Simplifier
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pysmt.fnode import FNode
 
 
@@ -46,7 +48,7 @@ class SmtLibModelValidationSimplifier(Simplifier):
     ```
     """
 
-    def walk_equals(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_equals(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         assert len(args) == 2
 
         sl = args[0]

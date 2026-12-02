@@ -43,6 +43,7 @@ from pysmt.typing import PySMTType, _BVType, _FunctionType
 from pysmt.walkers import DagWalker
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable, Sequence
     from fractions import Fraction as pyFraction
 
     from pysmt.environment import Environment
@@ -220,7 +221,7 @@ class YicesSolver(SmtLibBasicSolver):
         raise NotImplementedError
 
     @clear_pending_pop
-    def add_assertion(self, formula: FNode, named: None = None):
+    def add_assertion(self, formula: FNode, named: str | None = None):
         self._assert_is_boolean(formula)
         term = self.converter.convert(formula)
         code = yices_api.yices_assert_formula(self.yices, term)
@@ -251,7 +252,7 @@ class YicesSolver(SmtLibBasicSolver):
         return EagerModel(assignment=assignment, environment=self.environment)
 
     @clear_pending_pop
-    def solve(self, assumptions: list[FNode] | None = None) -> bool:
+    def solve(self, assumptions: Iterable[FNode] | None = None) -> bool:
         if assumptions is not None:
             self.push()
             self.add_assertion(self.mgr.And(assumptions))
@@ -382,19 +383,19 @@ class YicesConverter(Converter, DagWalker):
             err = yices_api.yices_error_string()
             raise InternalSolverError("Yices returned an error: " + err)
 
-    def walk_and(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_and(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_and(len(args), values)
         self._check_term_result(res)
         return res
 
-    def walk_or(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_or(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_or(len(args), values)
         self._check_term_result(res)
         return res
 
-    def walk_not(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_not(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_not(args[0])
         self._check_term_result(res)
         return res
@@ -414,27 +415,27 @@ class YicesConverter(Converter, DagWalker):
         yices_api.yices_set_term_name(term, var.symbol_name())
         return term
 
-    def walk_iff(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_iff(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_iff(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_implies(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_implies(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_implies(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_le(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_le(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_arith_leq_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_lt(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_lt(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_arith_lt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_ite(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_ite(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         i, t, e = args
         res = yices_api.yices_ite(i, t, e)
         self._check_term_result(res)
@@ -494,7 +495,7 @@ class YicesConverter(Converter, DagWalker):
         )
         return (new_formula, new_vars)
 
-    def walk_plus(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_plus(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         values = (yices_api.term_t * len(args))(*args)
         res = yices_api.yices_sum(len(args), values)
         self._check_term_result(res)
@@ -505,7 +506,7 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_equals(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_equals(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         tp = self._get_type(formula.arg(0))
         res = None
         if tp.is_bv_type():
@@ -518,7 +519,7 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_times(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_times(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = args[0]
         for x in args[1:]:
             res = yices_api.yices_mul(res, x)
@@ -558,12 +559,12 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_bv_ult(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_ult(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvlt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_bv_ule(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_ule(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvle_atom(args[0], args[1])
         self._check_term_result(res)
         return res
@@ -660,12 +661,12 @@ class YicesConverter(Converter, DagWalker):
         self._check_term_result(res)
         return res
 
-    def walk_bv_slt(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_slt(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvslt_atom(args[0], args[1])
         self._check_term_result(res)
         return res
 
-    def walk_bv_sle(self, formula: FNode, args: list[int], **kwargs) -> int:
+    def walk_bv_sle(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
         res = yices_api.yices_bvsle_atom(args[0], args[1])
         self._check_term_result(res)
         return res

@@ -19,12 +19,19 @@ from __future__ import annotations
 
 import warnings
 from functools import wraps
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Concatenate, ParamSpec, TypeVar
 
 import pysmt.exceptions
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from pysmt.fnode import FNode
+    from pysmt.solvers.solver import Solver
+
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
+_SolverT = TypeVar("_SolverT", bound="Solver")
 
 
 class deprecated:
@@ -35,8 +42,8 @@ class deprecated:
     def __init__(self, alternative: str | None = None):
         self.alternative = alternative
 
-    def __call__(self, func: Callable) -> Callable:
-        def newFunc(*args, **kwargs):
+    def __call__(self, func: Callable[_P, _R]) -> Callable[_P, _R]:
+        def newFunc(*args: _P.args, **kwargs: _P.kwargs) -> _R:
             alt = ""
             if self.alternative is not None:
                 alt = f" You should call {self.alternative}() instead!"
@@ -53,7 +60,9 @@ class deprecated:
         return newFunc
 
 
-def clear_pending_pop(f: Callable) -> Callable:
+def clear_pending_pop(
+    f: Callable[Concatenate[_SolverT, _P], _R],
+) -> Callable[Concatenate[_SolverT, _P], _R]:
     """Pop the solver stack (if necessary) before calling the function.
 
     Some functions (e.g., get_value) required the state of the solver
@@ -66,7 +75,9 @@ def clear_pending_pop(f: Callable) -> Callable:
     """
 
     @wraps(f)
-    def clear_pending_pop_wrap(self, *args, **kwargs):
+    def clear_pending_pop_wrap(
+        self: _SolverT, *args: _P.args, **kwargs: _P.kwargs
+    ) -> _R:
         if self.pending_pop:
             self.pending_pop = False
             self.pop()
@@ -75,22 +86,22 @@ def clear_pending_pop(f: Callable) -> Callable:
     return clear_pending_pop_wrap
 
 
-def typecheck_result(f):
+def typecheck_result(f: Callable[_P, FNode]) -> Callable[_P, None]:
     """Performs type checking on the return value using the global environment"""
 
     @wraps(f)
-    def typecheck_result_wrap(*args, **kwargs):
+    def typecheck_result_wrap(*args: _P.args, **kwargs: _P.kwargs) -> None:
         res = f(*args, **kwargs)
         res.get_type()  # This raises an exception if an invalid type is found
 
     return typecheck_result_wrap
 
 
-def catch_conversion_error(f: Callable) -> Callable:
+def catch_conversion_error(f: Callable[_P, _R]) -> Callable[_P, _R]:
     """Catch unknown operators errors and converts them into conversion error."""
 
     @wraps(f)
-    def catch_conversion_error_wrap(*args, **kwargs):
+    def catch_conversion_error_wrap(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         try:
             res = f(*args, **kwargs)
         except pysmt.exceptions.UnsupportedOperatorError as ex:
@@ -105,7 +116,7 @@ def catch_conversion_error(f: Callable) -> Callable:
     return catch_conversion_error_wrap
 
 
-def assert_infix_enabled(f: Callable) -> Callable:
+def assert_infix_enabled(f: Callable[_P, _R]) -> Callable[_P, _R]:
     """Raise an exception if infix notation is not enabled."""
     from functools import wraps
 
@@ -115,7 +126,7 @@ def assert_infix_enabled(f: Callable) -> Callable:
 Enable it by setting enable_infix_notation to True."""
 
     @wraps(f)
-    def assert_infix_enabled_wrap(*args, **kwargs):
+    def assert_infix_enabled_wrap(*args: _P.args, **kwargs: _P.kwargs) -> _R:
         from pysmt.environment import get_env
 
         if not get_env().enable_infix_notation:

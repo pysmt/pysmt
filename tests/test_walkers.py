@@ -17,6 +17,8 @@
 #
 from __future__ import annotations
 
+from typing import Any
+
 import pysmt.operators as op
 from pysmt.exceptions import PysmtTypeError, UnsupportedOperatorError
 from pysmt.formula import FormulaManager
@@ -116,7 +118,7 @@ class TestWalkers(TestCase):
     def test_undefined_node(self):
         varA = Symbol("At", INT)
 
-        dag_walker = DagWalker()
+        dag_walker: DagWalker[Any] = DagWalker()
         with self.assertRaises(UnsupportedOperatorError):
             dag_walker.walk(varA)
 
@@ -260,7 +262,7 @@ class TestWalkers(TestCase):
         from pysmt.walkers import DagWalker
 
         x = Symbol("x")
-        w = DagWalker()
+        w: DagWalker[Any] = DagWalker()
         for o in op.ALL_TYPES:
             f = getattr(w, nt_to_fun(o))
             with self.assertRaises(UnsupportedOperatorError):

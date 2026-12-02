@@ -18,14 +18,14 @@
 from __future__ import annotations
 
 from io import StringIO
-from typing import TYPE_CHECKING, TextIO
+from typing import TYPE_CHECKING, Any, TextIO
 
 import pysmt.operators as op
 from pysmt.utils import smtlib_quote
 from pysmt.walkers import DagWalker, TreeWalker, handles
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Sequence
 
     from pysmt.fnode import FNode
     from pysmt.smtlib.annotations import Annotations
@@ -491,134 +491,140 @@ class SmtDagPrinter(DagWalker):
         self.write("))) ")
         return sym
 
-    def walk_and(self, formula: FNode, args: list[str]) -> str:
+    def walk_and(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "and")
 
-    def walk_or(self, formula: FNode, args: list[str]) -> str:
+    def walk_or(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "or")
 
-    def walk_not(self, formula: FNode, args: list[str]) -> str:
+    def walk_not(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "not")
 
-    def walk_implies(self, formula: FNode, args: list[str]) -> str:
+    def walk_implies(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "=>")
 
-    def walk_iff(self, formula: FNode, args: list[str]) -> str:
+    def walk_iff(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "=")
 
-    def walk_plus(self, formula: FNode, args: list[str]) -> str:
+    def walk_plus(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "+")
 
-    def walk_minus(self, formula: FNode, args: list[str]) -> str:
+    def walk_minus(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "-")
 
-    def walk_times(self, formula: FNode, args: list[str]) -> str:
+    def walk_times(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "*")
 
-    def walk_equals(self, formula: FNode, args: list[str]) -> str:
+    def walk_equals(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "=")
 
-    def walk_le(self, formula: FNode, args: list[str]) -> str:
+    def walk_le(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "<=")
 
-    def walk_lt(self, formula: FNode, args: list[str]) -> str:
+    def walk_lt(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "<")
 
-    def walk_ite(self, formula: FNode, args: list[str]) -> str:
+    def walk_ite(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "ite")
 
-    def walk_toreal(self, formula: FNode, args: list[str]) -> str:
+    def walk_toreal(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "to_real")
 
-    def walk_toint(self, formula: FNode, args: list[str]) -> str:
+    def walk_toint(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "to_int")
 
-    def walk_div(self, formula: FNode, args: list[str]) -> str:
+    def walk_div(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         # op.DIV is 'div' on Ints and '/' on Reals
         is_int = self.env.stc.get_type(formula).is_int_type()
         return self.walk_nary(formula, args, "div" if is_int else "/")
 
-    def walk_pow(self, formula: FNode, args: list[str]) -> str:
+    def walk_pow(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "pow")
 
-    def walk_bv_and(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_and(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvand")
 
-    def walk_bv_or(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_or(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvor")
 
-    def walk_bv_not(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_not(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvnot")
 
-    def walk_bv_xor(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_xor(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvxor")
 
-    def walk_bv_add(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_add(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvadd")
 
-    def walk_bv_sub(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_sub(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvsub")
 
-    def walk_bv_neg(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_neg(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvneg")
 
-    def walk_bv_mul(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_mul(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvmul")
 
-    def walk_bv_udiv(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_udiv(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvudiv")
 
-    def walk_bv_urem(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_urem(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
 
         return self.walk_nary(formula, args, "bvurem")
 
-    def walk_bv_lshl(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_lshl(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvshl")
 
-    def walk_bv_lshr(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_lshr(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvlshr")
 
-    def walk_bv_ult(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_ult(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvult")
 
-    def walk_bv_ule(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_ule(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvule")
 
-    def walk_bv_slt(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_slt(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvslt")
 
-    def walk_bv_sle(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_sle(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvsle")
 
-    def walk_bv_concat(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_concat(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "concat")
 
-    def walk_bv_comp(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_comp(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvcomp")
 
-    def walk_bv_ashr(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_ashr(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvashr")
 
-    def walk_bv_sdiv(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_sdiv(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvsdiv")
 
-    def walk_bv_srem(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_srem(self, formula: FNode, args: Sequence[str], **kwargs: Any) -> str:
         return self.walk_nary(formula, args, "bvsrem")
 
-    def walk_bv_tonatural(self, formula: FNode, args: list[str]) -> str:
+    def walk_bv_tonatural(
+        self, formula: FNode, args: Sequence[str], **kwargs: Any
+    ) -> str:
         return self.walk_nary(formula, args, "bv2nat")
 
-    def walk_array_select(self, formula: FNode, args: list[str]) -> str:
+    def walk_array_select(
+        self, formula: FNode, args: Sequence[str], **kwargs: Any
+    ) -> str:
         return self.walk_nary(formula, args, "select")
 
-    def walk_array_store(self, formula: FNode, args: list[str]) -> str:
+    def walk_array_store(
+        self, formula: FNode, args: Sequence[str], **kwargs: Any
+    ) -> str:
         return self.walk_nary(formula, args, "store")
 
     @write_annotations_dag
     def walk_symbol(self, formula, **kwargs):
         return self.symbol_name(formula)
 
-    def walk_function(self, formula: FNode, args: list[str], **kwargs) -> str:
+    def walk_function(self, formula: FNode, args: Sequence[str], **kwargs) -> str:
         return self.walk_nary(formula, args, self.symbol_name(formula.function_name()))
 
     @write_annotations_dag
@@ -665,10 +671,10 @@ class SmtDagPrinter(DagWalker):
     def walk_str_constant(self, formula, **kwargs):
         return '"' + formula.constant_value().replace('"', '""') + '"'
 
-    def walk_forall(self, formula: FNode, args: None, **kwargs) -> str:
+    def walk_forall(self, formula: FNode, args: Sequence[str] | None, **kwargs) -> str:
         return self._walk_quantifier("forall", formula, args)
 
-    def walk_exists(self, formula: FNode, args: None, **kwargs) -> str:
+    def walk_exists(self, formula: FNode, args: Sequence[str] | None, **kwargs) -> str:
         return self._walk_quantifier("exists", formula, args)
 
     @write_annotations_dag

@@ -502,7 +502,7 @@ class NNFizer(DagWalker):
             ), str(formula)
             return []
 
-    def walk_not(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_not(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         s = formula.arg(0)
         if s.is_symbol():
             return self.mgr.Not(s)
@@ -525,17 +525,17 @@ class NNFizer(DagWalker):
         else:
             return self.mgr.Not(args[0])
 
-    def walk_implies(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_implies(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Or(args)
 
-    def walk_iff(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_iff(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         a, b, na, nb = args
         return self.mgr.And(self.mgr.Or(na, b), self.mgr.Or(nb, a))
 
-    def walk_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_and(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.And(args)
 
-    def walk_or(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_or(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Or(args)
 
     def walk_ite(self, formula, args, **kwargs):
@@ -545,10 +545,10 @@ class NNFizer(DagWalker):
         i, ni, t, e = args
         return self.mgr.And(self.mgr.Or(ni, t), self.mgr.Or(i, e))
 
-    def walk_forall(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_forall(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.ForAll(formula.quantifier_vars(), args[0])
 
-    def walk_exists(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_exists(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Exists(formula.quantifier_vars(), args[0])
 
     def walk_symbol(self, formula: FNode, **kwargs) -> FNode:
@@ -629,7 +629,7 @@ class PrenexNormalizer(DagWalker):
     def walk_conj_disj(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -691,7 +691,7 @@ class PrenexNormalizer(DagWalker):
     def walk_not(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -702,7 +702,7 @@ class PrenexNormalizer(DagWalker):
         return (nq, self.mgr.Not(matrix))
 
     def walk_iff(
-        self, formula: FNode, args: list[tuple[list[Any], FNode]], **kwargs
+        self, formula: FNode, args: Sequence[tuple[list[Any], FNode]], **kwargs
     ) -> tuple[list[Any], FNode]:
         a, b = formula.args()
         i1 = self.mgr.Implies(a, b)
@@ -714,7 +714,7 @@ class PrenexNormalizer(DagWalker):
     def walk_implies(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -725,7 +725,7 @@ class PrenexNormalizer(DagWalker):
         return self.walk_conj_disj(self.mgr.Or(na, b), [na_arg, args[1]])
 
     def walk_ite(
-        self, formula: FNode, args: list[tuple[list[Any], FNode] | None], **kwargs
+        self, formula: FNode, args: Sequence[tuple[list[Any], FNode] | None], **kwargs
     ):
         if any(a is None for a in args):
             return None
@@ -757,7 +757,7 @@ class PrenexNormalizer(DagWalker):
     def walk_quantifier(
         self,
         formula: FNode,
-        args: list[
+        args: Sequence[
             tuple[list[Any], FNode] | tuple[list[tuple[Callable, set[FNode]]], FNode]
         ],
         **kwargs,
@@ -801,13 +801,13 @@ class AIGer(DagWalker):
     @handles(op.THEORY_OPERATORS)
     @handles(op.CONSTANTS)
     @handles(op.SYMBOL, op.FUNCTION)
-    def walk_nop(self, formula: FNode, args: list[Any | FNode], **kwargs) -> FNode:
+    def walk_nop(self, formula: FNode, args: Sequence[Any | FNode], **kwargs) -> FNode:
         """We return the Theory subformulae without changes."""
         # pylint: disable=unused-argument
         return formula
 
     @handles(op.QUANTIFIERS)
-    def walk_quantifier(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_quantifier(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """Recreate the quantifiers, with the rewritten subformula."""
         # pylint: disable=unused-argument
         if formula.is_exists():
@@ -816,29 +816,29 @@ class AIGer(DagWalker):
             assert formula.is_forall()
             return self.mgr.ForAll(formula.quantifier_vars(), args[0])
 
-    def walk_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_and(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.And(*args)
 
-    def walk_not(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_not(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         return self.mgr.Not(args[0])
 
-    def walk_or(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_or(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a1 | ... | an = !( !a1 & ... & !an)"""
         return self.mgr.Not(self.mgr.And(self.mgr.Not(s) for s in args))
 
-    def walk_iff(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_iff(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a <-> b =  (!a | b) & (!b | a) = !( a & !b ) & !(b & !a)"""
         lhs, rhs = args
         r1 = self.mgr.Not(self.mgr.And(lhs, self.mgr.Not(rhs)))
         r2 = self.mgr.Not(self.mgr.And(rhs, self.mgr.Not(lhs)))
         return self.mgr.And(r1, r2)
 
-    def walk_implies(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_implies(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """a -> b = !(a & !b)"""
         lhs, rhs = args
         return self.mgr.Not(self.mgr.And(lhs, self.mgr.Not(rhs)))
 
-    def walk_ite(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_ite(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """This rewrites only boolean ITE, not theory ones.
 
         x ? a: b  = (x -> a) & (!x -> b) = !(x & !a) & !(!x & !b)
@@ -875,7 +875,7 @@ class TimesDistributor(IdentityDagWalker):
         self.iminus_one = self.env.formula_manager.Int(-1)
         self.get_type = self.env.stc.get_type
 
-    def walk_times(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_times(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         """
         From (x + 1) * (y - 1) * p * (m + (7 - p))
         Create [[x, 1], [y, -1*1], [p], [m, 7, -1*p]]
@@ -899,7 +899,7 @@ class TimesDistributor(IdentityDagWalker):
         res = self.Plus(self.Times(p) for p in product(*flat_args))
         return res
 
-    def walk_plus(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_plus(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         new_args: list[FNode] = []
         for a in args:
             if a.is_plus():
@@ -908,7 +908,7 @@ class TimesDistributor(IdentityDagWalker):
                 new_args.append(a)
         return self.Plus(new_args)
 
-    def walk_minus(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_minus(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         expr_type = self.get_type(formula)
         if expr_type.is_real_type():
             minus_one = self.rminus_one
@@ -994,7 +994,7 @@ class Ackermannizer(IdentityDagWalker):
     def _fill_maps_and_sub(self, formula: FNode) -> FNode:
         return self.walk(formula)
 
-    def walk_function(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_function(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         try:
             ack_symbol = self._terms_dict[formula]
         except KeyError:

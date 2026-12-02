@@ -759,7 +759,7 @@ class FNode:
     def _apply_infix(
         self,
         right: _InfixOperand,
-        function: Callable,
+        function: Callable | None,
         bv_function: Callable | None = None,
     ) -> FNode:
         # Default bv_function to function
@@ -769,7 +769,8 @@ class FNode:
         right = self._infix_prepare_arg(right, self.get_type())
         if self.get_type().is_bv_type():
             return bv_function(self, right)
-        return function(self, right)
+        # function is None for the BV-only operators (<<, >>, %) and fails on other sorts
+        return cast("Callable", function)(self, right)
 
     @assert_infix_enabled
     def _infix_prepare_arg(self, arg: _InfixOperand, expected_type: PySMTType) -> FNode:

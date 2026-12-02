@@ -26,6 +26,8 @@ from pysmt.exceptions import PysmtTypeError, PysmtValueError
 from pysmt.walkers.generic import handles
 
 if TYPE_CHECKING:
+    from collections.abc import Sequence
+
     from pysmt.environment import Environment
     from pysmt.fnode import FNode
 
@@ -271,7 +273,7 @@ class Substituter(pysmt.walkers.IdentityDagWalker):
         res = self.walk(formula, substitutions=subs, interpretations=interpretations)
         return res
 
-    def walk_function(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_function(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         f = formula.function_name()
         interpretations = kwargs["interpretations"]
         if f in interpretations:
@@ -294,7 +296,7 @@ class MGSubstituter(Substituter):
 
     @handles(set(op.ALL_TYPES) - op.QUANTIFIERS)
     def walk_identity_or_replace(
-        self, formula: FNode, args: list[Any | FNode], **kwargs
+        self, formula: FNode, args: Sequence[Any | FNode], **kwargs
     ) -> FNode:
         """
         If the formula appears in the substitution, return the substitution.
@@ -306,7 +308,7 @@ class MGSubstituter(Substituter):
             res = Substituter.super(self, formula, args=args, **kwargs)
         return res
 
-    def walk_forall(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_forall(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         substitutions = kwargs["substitutions"]
         res = substitutions.get(formula, None)
         if res is None:
@@ -317,7 +319,7 @@ class MGSubstituter(Substituter):
             res = self.mgr.ForAll(qvars, args[0])
         return res
 
-    def walk_exists(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
+    def walk_exists(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         substitutions = kwargs["substitutions"]
         res = substitutions.get(formula, None)
         if res is None:

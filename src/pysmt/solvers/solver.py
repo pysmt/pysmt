@@ -391,7 +391,8 @@ class IncrementalTrackingSolver(Solver):
         self._assertion_stack = []
         self._last_command = "reset_assertions"
 
-    def _add_assertion(self, formula, named=None) -> FNode:
+    # Any: MathSAT also tracks the name and the label of named assertions
+    def _add_assertion(self, formula, named=None) -> Any:
         """Assert the formula in the solver.
 
         This must return the asserted formula (as an FNode) exactly as

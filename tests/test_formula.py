@@ -851,7 +851,7 @@ class TestFormulaManager(TestCase):
 
         self.assertEqual(Ite(x, TRUE(), FALSE()), x.Ite(TRUE(), FALSE()))
         with self.assertRaises(PysmtModeError):
-            x.Ite(1, 2)
+            x.Ite(cast("Any", 1), cast("Any", 2))
 
         self.assertEqual(6 - r, Plus(Times(r, Real(-1)), Real(6)))
         self.assertEqual(Not(Equals(r, s)), r.NotEquals(s))
