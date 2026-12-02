@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import logging
 from collections.abc import Iterable
 from multiprocessing import Pipe, Process, Queue
@@ -60,7 +62,7 @@ class Portfolio(IncrementalTrackingSolver):
     def __init__(
         self,
         solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
-        environment: "pysmt.environment.Environment",
+        environment: pysmt.environment.Environment,
         logic: str | Logic,
         **options,
     ):
@@ -172,7 +174,7 @@ class Portfolio(IncrementalTrackingSolver):
         while True:
             (sname, res) = signaling_queue.get(block=True)
             if isinstance(res, BaseException):
-                if cast(PortfolioOptions, self.options).exit_on_exception:
+                if cast("PortfolioOptions", self.options).exit_on_exception:
                     # Close all solvers and raise exception
                     for p in processes:
                         p.terminate()

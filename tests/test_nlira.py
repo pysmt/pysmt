@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from pysmt.constants import Fraction
 from pysmt.exceptions import (
     ConvertExpressionError,

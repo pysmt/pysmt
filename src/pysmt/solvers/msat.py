@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Callable, Iterable
 from fractions import Fraction as pyFraction
 from typing import Any, cast
@@ -168,7 +170,7 @@ class MathSATOptions(SolverOptions):
         if check != 0:
             raise PysmtValueError(f"Error setting the option '{name}={value}'")
 
-    def __call__(self, solver: "MathSAT5Solver"):
+    def __call__(self, solver: MathSAT5Solver):
         if self.generate_models:
             self._set_option(solver.msat_config, "model_generation", "true")
 
@@ -193,7 +195,7 @@ class MathSATOptions(SolverOptions):
 
 class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
     __lib_name__ = "mathsat"
-    converter: "MSatConverter"
+    converter: MSatConverter
 
     # NOTE on nonlinear arithmetic (QF_NRA/QF_NIA, and OptiMathSAT, which
     # inherits this LOGICS set).
@@ -442,7 +444,7 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
         tval = self._msat_lib.msat_get_model_value(self.msat_env(), titem)
         val = self.converter.back(tval)
         if self.environment.stc.get_type(item).is_real_type() and val.is_int_constant():
-            val = self.mgr.Real(cast(int, val.constant_value()))
+            val = self.mgr.Real(cast("int", val.constant_value()))
         return val
 
     def get_model(self) -> MathSAT5Model:
@@ -590,7 +592,7 @@ class MSatConverter(Converter, DagWalker):
 
         return
 
-    def _get_bool_uf_rewriter(self, environment: Environment) -> "MSatBoolUFRewriter":
+    def _get_bool_uf_rewriter(self, environment: Environment) -> MSatBoolUFRewriter:
         return MSatBoolUFRewriter(environment=environment)
 
     def back(self, expr: Any) -> FNode:
@@ -860,7 +862,7 @@ class MSatConverter(Converter, DagWalker):
                 for i, a in enumerate(args):
                     assert a is not None
                     t = self.env.stc.get_type(a)
-                    if t != cast(types._FunctionType, signature).param_types[i]:
+                    if t != cast("types._FunctionType", signature).param_types[i]:
                         a = mgr.ToReal(a)
                     new_args.append(a)
                 res = self._back_single_term(current, mgr, new_args)
@@ -937,7 +939,7 @@ class MSatConverter(Converter, DagWalker):
 
     def walk_real_constant(self, formula: FNode, **kwargs) -> Any:
         assert is_pysmt_fraction(formula.constant_value())
-        frac = cast(pyFraction, formula.constant_value())
+        frac = cast("pyFraction", formula.constant_value())
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
         return self._msat_lib.msat_make_number(self.msat_env(), rep)
@@ -1160,9 +1162,10 @@ class MSatConverter(Converter, DagWalker):
             return self.intType
         elif tp.is_function_type():
             stps = [
-                self._type_to_msat(x) for x in cast(types._FunctionType, tp).param_types
+                self._type_to_msat(x)
+                for x in cast("types._FunctionType", tp).param_types
             ]
-            rtp = self._type_to_msat(cast(types._FunctionType, tp).return_type)
+            rtp = self._type_to_msat(cast("types._FunctionType", tp).return_type)
             msat_type = self._msat_lib.msat_get_function_type(
                 self.msat_env(), stps, rtp
             )
@@ -1171,8 +1174,8 @@ class MSatConverter(Converter, DagWalker):
                 raise InternalSolverError(msat_msg)
             return msat_type
         elif tp.is_array_type():
-            i = self._type_to_msat(cast(types._ArrayType, tp).index_type)
-            e = self._type_to_msat(cast(types._ArrayType, tp).elem_type)
+            i = self._type_to_msat(cast("types._ArrayType", tp).index_type)
+            e = self._type_to_msat(cast("types._ArrayType", tp).elem_type)
             msat_type = self._msat_lib.msat_get_array_type(self.msat_env(), i, e)
             if self._msat_lib.MSAT_ERROR_TYPE(msat_type):
                 msat_msg = self._msat_lib.msat_last_error_message(self.msat_env())
@@ -1180,7 +1183,7 @@ class MSatConverter(Converter, DagWalker):
             return msat_type
         elif tp.is_bv_type():
             return self._msat_lib.msat_get_bv_type(
-                self.msat_env(), cast(types._BVType, tp).width
+                self.msat_env(), cast("types._BVType", tp).width
             )
         elif tp.is_custom_type():
             return self._msat_lib.msat_get_simple_type(self.msat_env(), str(tp))
@@ -1465,7 +1468,7 @@ class MSatBoolUFRewriter(IdentityDagWalker):
 
         # Build new function type
         rtype = cast(
-            types._FunctionType, formula.function_name().symbol_type()
+            "types._FunctionType", formula.function_name().symbol_type()
         ).return_type
         ptype = [self.get_type(a) for a in other_args]
         if len(ptype) == 0:

@@ -33,6 +33,8 @@ it only once.
 
 """
 
+from __future__ import annotations
+
 from pysmt.walkers.dag import DagWalker
 from pysmt.walkers.generic import handles
 from pysmt.walkers.identitydag import IdentityDagWalker

@@ -17,6 +17,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 import pysmt.cmd.shell
 
 pysmt.cmd.shell.main()

@@ -15,7 +15,9 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from typing import Any, Optional
+from __future__ import annotations
+
+from typing import Any
 
 import pysmt
 from pysmt.fnode import FNode
@@ -40,7 +42,7 @@ class DagWalker(Walker):
 
     def __init__(
         self,
-        env: Optional["pysmt.environment.Environment"] = None,
+        env: pysmt.environment.Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         """The flag ``invalidate_memoization`` can be used to clear the cache

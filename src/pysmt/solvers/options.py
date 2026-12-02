@@ -34,6 +34,8 @@ To use the Options it is necessary to:
 
 """
 
+from __future__ import annotations
+
 import abc
 from typing import Any
 
@@ -107,7 +109,7 @@ class SolverOptions:
         self.solver_options = solver_options
 
     @abc.abstractmethod
-    def __call__(self, solver: "pysmt.solvers.solver.Solver"):  # type: ignore [name-defined]
+    def __call__(self, solver: pysmt.solvers.solver.Solver):  # type: ignore [name-defined]
         """Handle the setting options within solver"""
         raise NotImplementedError
 

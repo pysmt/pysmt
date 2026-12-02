@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import inspect
 from enum import Enum
 from math import ceil, log
@@ -208,7 +210,7 @@ class BoolectorOptions(SolverOptions):
 
 
 class BoolectorSolver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
-    converter: "BTORConverter"
+    converter: BTORConverter
     LOGICS = (
         QF_BV,
         QF_UFBV,

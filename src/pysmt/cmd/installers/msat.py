@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import os
 
 from pysmt.cmd.installers.base import SolverInstaller, installed_version, pip_install

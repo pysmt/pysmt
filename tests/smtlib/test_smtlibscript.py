@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from io import StringIO
 from typing import Any, cast
 
@@ -266,8 +268,8 @@ class TestSmtLibScript(TestCase):
 
         solver = SmtLibIgnore(get_env(), AUTO)
         self.assertTrue(solver.set_logic(None))
-        self.assertIsNone(solver.declare_fun(cast(Any, None)))
-        self.assertIsNone(solver.declare_const(cast(Any, None)))
+        self.assertIsNone(solver.declare_fun(cast("Any", None)))
+        self.assertIsNone(solver.declare_const(cast("Any", None)))
         self.assertIsNone(solver.define_fun(None, None, None, None))
         self.assertIsNone(solver.declare_sort(None, None))
         self.assertIsNone(solver.define_sort(None, None, None))

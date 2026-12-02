@@ -15,13 +15,14 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import functools
 import itertools
 from collections import deque
 from collections.abc import Callable, Iterator, Mapping
 from typing import (
     Any,
-    Optional,
     TextIO,
     cast,
 )
@@ -593,7 +594,7 @@ class SmtLibParser:
         """Utility function that handles 'as' that is a special function in SMTLIB"""
         # pylint: disable=unused-argument
         what = self.parse_atom(tokens, "expression")
-        ty = cast(PySMTType, self.parse_type(tokens, "expression"))
+        ty = cast("PySMTType", self.parse_type(tokens, "expression"))
         if what == "const":
             assert ty.is_array_type(), (
                 "(as const x) is supported only for array constants"
@@ -601,7 +602,7 @@ class SmtLibParser:
 
             def res(expr):
                 return self.env.formula_manager.Array(
-                    cast(_ArrayType, ty).index_type, expr
+                    cast("_ArrayType", ty).index_type, expr
                 )
 
             def handler():
@@ -714,9 +715,9 @@ class SmtLibParser:
                     tokens.pos_info,
                 ) from ex
             self.consume_closing(tokens, "expression")
-            fnv = cast(FNode, self.get_expression(tokens))
+            fnv = cast("FNode", self.get_expression(tokens))
             if fnv.is_int_constant():
-                v = cast(int, fnv.constant_value())
+                v = cast("int", fnv.constant_value())
             else:
                 raise PysmtSyntaxError(
                     f"Expected number in '_ to_bv' expression: '{op}'",
@@ -847,7 +848,7 @@ class SmtLibParser:
             if current != "(":
                 raise PysmtSyntaxError("Expected '(' in let binding", tokens.pos_info)
             vname = self.parse_atom(tokens, "expression")
-            expr = cast(str | FNode, assert_not_none(self.get_expression(tokens)))
+            expr = cast("str | FNode", assert_not_none(self.get_expression(tokens)))
             newvals[vname] = expr
             self.cache.bind(vname, expr)
             self.consume_closing(tokens, "expression")
@@ -883,7 +884,7 @@ class SmtLibParser:
             if current != "(":
                 raise PysmtSyntaxError("Expected '(' in let binding", tokens.pos_info)
             vname = self.parse_atom(tokens, "expression")
-            typename = cast(PySMTType, self.parse_type(tokens, "expression"))
+            typename = cast("PySMTType", self.parse_type(tokens, "expression"))
 
             var = self._get_quantified_var(vname, typename)
             self.cache.bind(vname, var)
@@ -1161,8 +1162,8 @@ class SmtLibParser:
         elif var == "(":
             op = tokens.consume(f"Unexpected end of stream in {command} command.")
             if op == "Array":
-                idxtype = cast(PySMTType, self.parse_type(tokens, command))
-                elemtype = cast(PySMTType, self.parse_type(tokens, command))
+                idxtype = cast("PySMTType", self.parse_type(tokens, command))
+                elemtype = cast("PySMTType", self.parse_type(tokens, command))
                 self.consume_closing(tokens, command)
                 res = self.env.type_manager.ArrayType(idxtype, elemtype)
 
@@ -1198,7 +1199,7 @@ class SmtLibParser:
                 has_free_params = False
                 for _ in range(base_type.arity):
                     ty = cast(
-                        PySMTType,
+                        "PySMTType",
                         self.parse_type(tokens, command, type_params=type_params),
                     )
                     pparams.append(ty)
@@ -1283,7 +1284,7 @@ class SmtLibParser:
         while True:
             try:
                 current = cast(
-                    FNode | str, assert_not_none(self.get_expression(tokens))
+                    "FNode | str", assert_not_none(self.get_expression(tokens))
                 )
                 res.append(current)
             except PysmtSyntaxError:
@@ -1457,7 +1458,7 @@ class SmtLibParser:
     def _cmd_declare_const(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
         """(declare-const <symbol> <sort>)"""
         var = self.parse_atom(tokens, current)
-        typename = cast(PySMTType, self.parse_type(tokens, current))
+        typename = cast("PySMTType", self.parse_type(tokens, current))
         self.consume_closing(tokens, current)
         v = self._get_var(var, typename)
         self.cache.bind(var, v)
@@ -1542,7 +1543,7 @@ class SmtLibParser:
         """(declare-fun <symbol> (<sort>*) <sort>)"""
         var = self.parse_atom(tokens, current)
         params = self.parse_params(tokens, current)
-        typename = cast(PySMTType, self.parse_type(tokens, current))
+        typename = cast("PySMTType", self.parse_type(tokens, current))
         self.consume_closing(tokens, current)
 
         if params:
@@ -1561,7 +1562,7 @@ class SmtLibParser:
         var = self.parse_atom(tokens, current)
         namedparams = self.parse_named_params(tokens, current)
         rtype = cast(
-            PySMTType, self.parse_type(tokens, current)
+            "PySMTType", self.parse_type(tokens, current)
         )  # TODO is this cast correct? WHen can it be a PartialType?
         bindings = []
         for x, t in namedparams:
@@ -1723,7 +1724,7 @@ class SmtLib20Parser(SmtLibParser):
 
     def __init__(
         self,
-        environment: Optional["pysmt.environment.Environment"] = None,
+        environment: pysmt.environment.Environment | None = None,
         interactive=False,
     ):
         SmtLibParser.__init__(self, environment, interactive)
@@ -1750,7 +1751,7 @@ class SmtLibZ3Parser(SmtLibParser):
 
     def __init__(
         self,
-        environment: Optional["pysmt.environment.Environment"] = None,
+        environment: pysmt.environment.Environment | None = None,
         interactive=False,
     ):
         SmtLibParser.__init__(self, environment, interactive)

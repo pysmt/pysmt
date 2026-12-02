@@ -15,9 +15,11 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import re
 from collections import namedtuple
-from typing import Any, Optional
+from typing import Any
 
 import pysmt
 import pysmt.typing as types
@@ -31,7 +33,7 @@ from pysmt.exceptions import (
 from pysmt.utils import assert_not_none
 
 
-def HRParser(env: Optional["pysmt.environment.Environment"] = None):
+def HRParser(env: pysmt.environment.Environment | None = None):
     """Parser for HR format of pySMT."""
     return PrattParser(HRLexer, env=env)
 
@@ -52,7 +54,7 @@ class Lexer:
     modifying rules.
     """
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         if env is None:
             env = get_env()
         self.env = env
@@ -127,7 +129,7 @@ class GrammarSymbol:
 class HRLexer(Lexer):
     """Produces a stream of token objects for the Human-Readable format."""
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         Lexer.__init__(self, env=env)
 
         hr_rules = [
@@ -509,9 +511,7 @@ class PrattParser:
     The LexerClass is required, and is the one doing the heavy lifting.
     """
 
-    def __init__(
-        self, LexerClass, env: Optional["pysmt.environment.Environment"] = None
-    ):
+    def __init__(self, LexerClass, env: pysmt.environment.Environment | None = None):
         if env is None:
             env = get_env()
 

@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import UnsupportedOperatorError
 from pysmt.operators import CUSTOM_NODE_TYPES, all_types, new_node_type
 from pysmt.printers import HRPrinter

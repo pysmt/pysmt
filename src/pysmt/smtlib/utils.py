@@ -17,6 +17,8 @@
 #
 
 
+from __future__ import annotations
+
 from pysmt.fnode import FNode
 from pysmt.simplifier import Simplifier
 

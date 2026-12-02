@@ -15,8 +15,10 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from fractions import Fraction
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 import pysmt
 from pysmt.fnode import FNode
@@ -34,7 +36,7 @@ class IdentityDagWalker(DagWalker):
 
     def __init__(
         self,
-        env: Optional["pysmt.environment.Environment"] = None,
+        env: pysmt.environment.Environment | None = None,
         invalidate_memoization: bool = False,
     ):
         DagWalker.__init__(self, env=env, invalidate_memoization=invalidate_memoization)
@@ -47,16 +49,16 @@ class IdentityDagWalker(DagWalker):
         return self.mgr._Algebraic(formula.constant_value())
 
     def walk_real_constant(self, formula: FNode, args: list[Any], **kwargs) -> FNode:
-        return self.mgr.Real(cast(Fraction, formula.constant_value()))
+        return self.mgr.Real(cast("Fraction", formula.constant_value()))
 
     def walk_int_constant(self, formula: FNode, args: list[Any], **kwargs) -> FNode:
-        return self.mgr.Int(cast(int, formula.constant_value()))
+        return self.mgr.Int(cast("int", formula.constant_value()))
 
     def walk_bool_constant(self, formula: FNode, args: list[Any], **kwargs) -> FNode:
-        return self.mgr.Bool(cast(bool, formula.constant_value()))
+        return self.mgr.Bool(cast("bool", formula.constant_value()))
 
     def walk_str_constant(self, formula: FNode, **kwargs) -> FNode:
-        return self.mgr.String(cast(str, formula.constant_value()))
+        return self.mgr.String(cast("str", formula.constant_value()))
 
     def walk_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
         return self.mgr.And(args)
@@ -118,7 +120,7 @@ class IdentityDagWalker(DagWalker):
         return self.mgr.ToInt(args[0])
 
     def walk_bv_constant(self, formula: FNode, **kwargs) -> FNode:
-        return self.mgr.BV(cast(int, formula.constant_value()), formula.bv_width())
+        return self.mgr.BV(cast("int", formula.constant_value()), formula.bv_width())
 
     def walk_bv_and(self, formula: FNode, args: list[FNode], **kwargs) -> FNode:
         return self.mgr.BVAnd(args[0], args[1])

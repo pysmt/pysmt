@@ -27,13 +27,14 @@ rewritten as LE and LT. Similarly, the operator Xor is rewritten using
 its definition.
 """
 
+from __future__ import annotations
+
 import fractions
 import warnings
 from collections.abc import Callable, Collection, Iterable, Sequence
 from collections.abc import Iterable as CollectionsIterable
 from typing import (
     Any,
-    Optional,
     cast,
 )
 
@@ -66,7 +67,7 @@ from pysmt.walkers.identitydag import IdentityDagWalker
 class FormulaManager:
     """FormulaManager is responsible for the creation of all formulae."""
 
-    def __init__(self, env: "pysmt.environment.Environment"):
+    def __init__(self, env: pysmt.environment.Environment):
         self.env = env
         # Attributes for handling symbols and formulae
         self.formulae: dict[FNodeContent, FNode] = {}
@@ -203,7 +204,7 @@ class FormulaManager:
         """
         if len(params) == 0:
             return vname
-        lpt = len(cast(types._FunctionType, vname.symbol_type()).param_types)
+        lpt = len(cast("types._FunctionType", vname.symbol_type()).param_types)
         if len(params) != lpt:
             raise PysmtValueError(
                 "Incorrect number of parameters in function creation: "
@@ -276,8 +277,8 @@ class FormulaManager:
             raise PysmtValueError("The exponent of POW must be a constant.", exponent)
 
         if base.is_constant():
-            val = cast(int | fractions.Fraction, base.constant_value()) ** cast(
-                int | fractions.Fraction, exponent.constant_value()
+            val = cast("int | fractions.Fraction", base.constant_value()) ** cast(
+                "int | fractions.Fraction", exponent.constant_value()
             )
             return self.Real(val)
         return self.create_node(node_type=op.POW, args=(base, exponent))
@@ -492,7 +493,7 @@ class FormulaManager:
             return formula
         elif t == types.INT:
             if formula.is_int_constant():
-                return self.Real(cast(int, formula.constant_value()))
+                return self.Real(cast("int", formula.constant_value()))
             return self.create_node(node_type=op.TOREAL, args=(formula,))
         else:
             raise PysmtTypeError(f"Argument is of type {t}, but INT was expected!\n")
@@ -509,7 +510,7 @@ class FormulaManager:
             return formula
         elif t == types.REAL:
             if formula.is_real_constant():
-                value = cast(fractions.Fraction, formula.constant_value())
+                value = cast("fractions.Fraction", formula.constant_value())
                 # Floor division on the numerator/denominator, so that this
                 # also works for the gmpy2 mpq backend (see pysmt.constants)
                 return self.Int(value.numerator // value.denominator)
@@ -704,7 +705,7 @@ class FormulaManager:
         behavior is the same as BV().
         """
         if is_python_integer(value):
-            value = cast(int, value)
+            value = cast("int", value)
             if width is None:
                 raise PysmtValueError("Need to specify a width for the constant")
 
@@ -877,7 +878,7 @@ class FormulaManager:
     def BVLShl(self, left: FNode, right: FNode | int) -> FNode:
         """Returns the logical left shift the BV."""
         if is_python_integer(right):
-            right = self.BV(cast(int, right), left.bv_width())
+            right = self.BV(cast("int", right), left.bv_width())
         assert isinstance(right, FNode), "Wrong typing"
         return self.create_node(
             node_type=op.BV_LSHL, args=(left, right), payload=(left.bv_width(),)
@@ -886,7 +887,7 @@ class FormulaManager:
     def BVLShr(self, left: FNode, right: FNode | int) -> FNode:
         """Returns the logical right shift the BV."""
         if is_python_integer(right):
-            right = self.BV(cast(int, right), left.bv_width())
+            right = self.BV(cast("int", right), left.bv_width())
         assert isinstance(right, FNode), "Wrong typing"
         return self.create_node(
             node_type=op.BV_LSHR, args=(left, right), payload=(left.bv_width(),)
@@ -967,7 +968,7 @@ class FormulaManager:
         """Returns the RIGHT arithmetic rotation of the left BV by the number
         of steps specified by the right BV."""
         if is_python_integer(right):
-            right = self.BV(cast(int, right), left.bv_width())
+            right = self.BV(cast("int", right), left.bv_width())
         assert isinstance(right, FNode), "Wrong typing"
         return self.create_node(
             node_type=op.BV_ASHR, args=(left, right), payload=(left.bv_width(),)
@@ -1209,7 +1210,7 @@ class FormulaManager:
         if len(args) == 1 and isinstance(args[0], CollectionsIterable):
             itargs: Iterable[FNode] = args[0]
         else:
-            itargs = cast(Sequence[FNode], args)
+            itargs = cast("Sequence[FNode]", args)
 
         def _check_fnode(f: FNode | Iterable[FNode]) -> FNode:
             if not isinstance(f, FNode):
@@ -1237,7 +1238,7 @@ class FormulaManager:
 class FormulaContextualizer(IdentityDagWalker):
     """Helper class to recreate a formula within a new environment."""
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         IdentityDagWalker.__init__(self, env=env)
         self.type_normalize = self.env.type_manager.normalize
 

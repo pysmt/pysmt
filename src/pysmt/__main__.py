@@ -17,6 +17,9 @@
 #
 
 
+from __future__ import annotations
+
+
 def error():
     print("Invalid option try 'install' or 'shell'")
     exit(-1)

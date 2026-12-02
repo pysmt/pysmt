@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from typing import Any, cast
 
 from pysmt.oracles import SizeOracle
@@ -78,7 +80,7 @@ class TestSize(TestCase):
     def test_error(self):
         varA = Symbol("A")
         with self.assertRaises(NotImplementedError):
-            varA.size(cast(Any, "non-existent"))
+            varA.size(cast("Any", "non-existent"))
 
 
 if __name__ == "__main__":

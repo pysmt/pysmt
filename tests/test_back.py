@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import NoSolverAvailableError, PysmtSyntaxError
 from pysmt.logics import QF_BV, QF_UFLIRA
 from pysmt.shortcuts import (

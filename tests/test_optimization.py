@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from pysmt.exceptions import PysmtInfinitesimalError, PysmtUnboundedOptimizationError
 from pysmt.logics import QF_BV, QF_LIA, QF_LRA
 from pysmt.optimization.goal import (

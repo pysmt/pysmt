@@ -17,6 +17,8 @@
 #
 """This module contains all custom exceptions of pySMT."""
 
+from __future__ import annotations
+
 import pysmt.operators as op
 
 

@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Iterable, Sequence
 
 import pysmt
@@ -73,7 +75,7 @@ class ShannonQuantifierEliminator(QuantifierEliminator, IdentityDagWalker):
 
     def __init__(
         self,
-        environment: "pysmt.environment.Environment",
+        environment: pysmt.environment.Environment,
         logic: pysmt.logics.Logic | None = None,
     ):
         IdentityDagWalker.__init__(self, env=environment)
@@ -126,7 +128,7 @@ class SelfSubstitutionQuantifierEliminator(QuantifierEliminator, IdentityDagWalk
 
     def __init__(
         self,
-        environment: "pysmt.environment.Environment",
+        environment: pysmt.environment.Environment,
         logic: pysmt.logics.Logic | None = None,
     ):
         IdentityDagWalker.__init__(self, env=environment)

@@ -32,14 +32,14 @@ different instance of BVType.
 
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable, Iterable, Sequence
 from typing import (
     TYPE_CHECKING,
     Any,
     Literal,
-    Optional,
     TypeGuard,
-    Union,
     cast,
     overload,
 )
@@ -63,9 +63,9 @@ class PySMTType:
 
     def __init__(
         self,
-        decl: Optional["_TypeDecl"] = None,
+        decl: _TypeDecl | None = None,
         basename: str | None = None,
-        args: Sequence["PySMTType"] | None = None,
+        args: Sequence[PySMTType] | None = None,
     ):
         if decl:
             self.decl = decl
@@ -202,12 +202,12 @@ class _ArrayType(PySMTType):
     method ArrayType should be used instead.
     """
 
-    def __init__(self, index_type: "PySMTType", elem_type: "PySMTType"):
+    def __init__(self, index_type: PySMTType, elem_type: PySMTType):
         decl = _TypeDecl("Array", 2)
         PySMTType.__init__(self, decl=decl, args=(index_type, elem_type))
 
     @property
-    def elem_type(self) -> "PySMTType":
+    def elem_type(self) -> PySMTType:
         """Returns the element type.
 
         E.g.,  A: (Array Int Real)
@@ -216,7 +216,7 @@ class _ArrayType(PySMTType):
         return assert_not_none(self.args)[1]
 
     @property
-    def index_type(self) -> "PySMTType":
+    def index_type(self) -> PySMTType:
         """Returns the index type.
 
         E.g.,  A: (Array Int Real)
@@ -399,7 +399,7 @@ class PartialType:
     def __str__(self) -> str:
         return f"PartialType({self.name})"
 
-    def __call__(self, *args: Union[PySMTType, "_TypeDecl"]):
+    def __call__(self, *args: PySMTType | _TypeDecl):
         return self.definition(*args)
 
 
@@ -418,7 +418,7 @@ ARRAY_INT_INT = _ArrayType(INT, INT)
 
 
 class TypeManager:
-    def __init__(self, environment: "pysmt.environment.Environment"):
+    def __init__(self, environment: pysmt.environment.Environment):
         self._bv_types: dict[int, _BVType] = {}
         self._function_types: dict[
             tuple[PySMTType, tuple[PySMTType, ...]], _FunctionType
@@ -473,8 +473,8 @@ class TypeManager:
         return ty
 
     def FunctionType(
-        self, return_type: PySMTType, param_types: Sequence["PySMTType"]
-    ) -> "PySMTType":
+        self, return_type: PySMTType, param_types: Sequence[PySMTType]
+    ) -> PySMTType:
         """Returns the singleton of the Function type with the given arguments.
 
         This function takes care of building and registering the type
@@ -519,9 +519,9 @@ class TypeManager:
     def Type(self, name: str, arity: Literal[0] = 0) -> PySMTType: ...
 
     @overload
-    def Type(self, name: str, arity: int) -> Union["_TypeDecl", "PySMTType"]: ...
+    def Type(self, name: str, arity: int) -> _TypeDecl | PySMTType: ...
 
-    def Type(self, name: str, arity: int = 0) -> Union["_TypeDecl", "PySMTType"]:
+    def Type(self, name: str, arity: int = 0) -> _TypeDecl | PySMTType:
         """Creates a new Type Declaration (sort declaration).
 
         This is equivalent to the SMT-LIB command "declare-sort".  For
@@ -580,7 +580,7 @@ class TypeManager:
                 ):
                     myty = ty
                 elif ty.is_bv_type():
-                    myty = self.BVType(cast(_BVType, ty).width)
+                    myty = self.BVType(cast("_BVType", ty).width)
                 else:
                     myty = self.Type(assert_not_none(ty.basename), arity=0)
                 typemap[ty] = myty
@@ -596,14 +596,14 @@ class TypeManager:
                     stack += missing
                 else:
                     if ty.is_array_type():
-                        index_type = typemap[cast(_ArrayType, ty).index_type]
-                        elem_type = typemap[cast(_ArrayType, ty).elem_type]
+                        index_type = typemap[cast("_ArrayType", ty).index_type]
+                        elem_type = typemap[cast("_ArrayType", ty).elem_type]
                         myty = self.ArrayType(index_type, elem_type)
                     elif ty.is_function_type():
                         param_types: tuple[PySMTType, ...] = tuple(
-                            typemap[a] for a in cast(_FunctionType, ty).param_types
+                            typemap[a] for a in cast("_FunctionType", ty).param_types
                         )
-                        return_type = typemap[cast(_FunctionType, ty).return_type]
+                        return_type = typemap[cast("_FunctionType", ty).return_type]
                         myty = self.FunctionType(return_type, param_types)
                     else:
                         # Custom Type
@@ -665,28 +665,28 @@ def Type(name: str, arity: int = 0) -> PySMTType | _TypeDecl:
 
 
 # Unlike the methods, these narrow the type, e.g. `t.width` after `is_bv_type(t)`
-def is_bool_type(t: PySMTType) -> "TypeIs[_BoolType]":
+def is_bool_type(t: PySMTType) -> TypeIs[_BoolType]:
     """Returns True if t is the Bool type."""
     return t.is_bool_type()
 
 
-def is_int_type(t: PySMTType) -> "TypeIs[_IntType]":
+def is_int_type(t: PySMTType) -> TypeIs[_IntType]:
     """Returns True if t is the Int type."""
     return t.is_int_type()
 
 
-def is_real_type(t: PySMTType) -> "TypeIs[_RealType]":
+def is_real_type(t: PySMTType) -> TypeIs[_RealType]:
     """Returns True if t is the Real type."""
     return t.is_real_type()
 
 
-def is_string_type(t: PySMTType) -> "TypeIs[_StringType]":
+def is_string_type(t: PySMTType) -> TypeIs[_StringType]:
     """Returns True if t is the String type."""
     return t.is_string_type()
 
 
 @overload
-def is_bv_type(t: PySMTType, width: None = None) -> "TypeIs[_BVType]": ...
+def is_bv_type(t: PySMTType, width: None = None) -> TypeIs[_BVType]: ...
 
 
 # A False result with a width does not rule out a BV type of another width
@@ -699,12 +699,12 @@ def is_bv_type(t: PySMTType, width: int | None = None) -> bool:
     return t.is_bv_type(width)
 
 
-def is_array_type(t: PySMTType) -> "TypeIs[_ArrayType]":
+def is_array_type(t: PySMTType) -> TypeIs[_ArrayType]:
     """Returns True if t is an Array type."""
     return t.is_array_type()
 
 
-def is_function_type(t: PySMTType) -> "TypeIs[_FunctionType]":
+def is_function_type(t: PySMTType) -> TypeIs[_FunctionType]:
     """Returns True if t is a Function type."""
     return t.is_function_type()
 

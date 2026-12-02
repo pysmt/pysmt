@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from collections.abc import Iterable, Iterator, Sequence
 
 from pysmt.decorators import clear_pending_pop
@@ -259,9 +261,7 @@ class OptiMSATConverter(MSatConverter):
     def __init__(self, environment: Environment, msat_env: OptiMSATEnv):
         MSatConverter.__init__(self, environment=environment, msat_env=msat_env)
 
-    def _get_bool_uf_rewriter(
-        self, environment: Environment
-    ) -> "OptiMSATBoolUFRewriter":
+    def _get_bool_uf_rewriter(self, environment: Environment) -> OptiMSATBoolUFRewriter:
         return OptiMSATBoolUFRewriter(environment=environment)
 
 

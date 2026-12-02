@@ -29,6 +29,8 @@ environment is used (this is the default behavior of
 """
 
 # Enable default deprecation warnings!
+from __future__ import annotations
+
 import os
 import warnings
 from collections.abc import Iterable, Sequence
@@ -36,7 +38,6 @@ from fractions import Fraction
 from typing import (
     TYPE_CHECKING,
     Any,
-    Optional,
 )
 
 if TYPE_CHECKING:
@@ -986,7 +987,7 @@ def Array(
 ##
 def Solver(
     name: str | None = None, logic: str | Logic | None = None, **kwargs
-) -> "pysmt.solvers.solver.Solver":
+) -> pysmt.solvers.solver.Solver:
     """Returns a solver.
 
     :param name: Specify the name of the solver
@@ -1001,7 +1002,7 @@ def UnsatCoreSolver(
     logic: str | Logic | None = None,
     unsat_cores_mode: str = "all",
     **kwargs,
-) -> "pysmt.solvers.solver.UnsatCoreSolver":
+) -> pysmt.solvers.solver.UnsatCoreSolver:
     """Returns a solver supporting unsat core extraction.
 
     :param name: Specify the name of the solver
@@ -1017,7 +1018,7 @@ def UnsatCoreSolver(
 
 def QuantifierEliminator(
     name: str | None = None, logic: str | Logic | None = None
-) -> "pysmt.solvers.qelim.QuantifierEliminator":
+) -> pysmt.solvers.qelim.QuantifierEliminator:
     """Returns a quantifier eliminator.
 
     :param name: Specify the name of the solver
@@ -1031,7 +1032,7 @@ def QuantifierEliminator(
 
 def Interpolator(
     name: str | None = None, logic: str | Logic | None = None
-) -> "pysmt.solvers.interpolation.Interpolator":
+) -> pysmt.solvers.interpolation.Interpolator:
     """Returns an interpolator
 
     :param name: Specify the name of the solver
@@ -1046,7 +1047,7 @@ def Portfolio(
     solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
     logic: str | Logic,
     **options,
-) -> "pysmt.solvers.portfolio.Portfolio":
+) -> pysmt.solvers.portfolio.Portfolio:
     """Creates a portfolio using the specified solvers.
 
     Solver_set is an iterable. Elements of solver_set can be
@@ -1080,7 +1081,7 @@ def Portfolio(
 
 def Optimizer(
     name: str | None = None, logic: str | Logic | None = None, **options
-) -> "pysmt.optimization.optimizer.Optimizer":
+) -> pysmt.optimization.optimizer.Optimizer:
     """Returns an Optimizer
 
     :param name: Specify the name of the solver
@@ -1124,7 +1125,7 @@ def get_model(
     formula: FNode,
     solver_name: str | None = None,
     logic: str | Logic | None = None,
-) -> Optional["pysmt.solvers.solver.Model"]:
+) -> pysmt.solvers.solver.Model | None:
     """Similar to :py:func:`is_sat` but returns a model if the formula is
     satisfiable, otherwise None
 
@@ -1333,7 +1334,7 @@ def sequence_interpolant(
 
 def read_configuration(
     config_filename: str | os.PathLike,
-    environment: Optional["pysmt.environment.Environment"] = None,
+    environment: pysmt.environment.Environment | None = None,
 ):
     """Reads the pysmt configuration of the given file path and applies
     it on the specified environment. If no environment is specified,
@@ -1349,7 +1350,7 @@ def read_configuration(
 
 def write_configuration(
     config_filename: str | os.PathLike,
-    environment: Optional["pysmt.environment.Environment"] = None,
+    environment: pysmt.environment.Environment | None = None,
 ):
     """Dumps the current pysmt configuration to the specified file path
 

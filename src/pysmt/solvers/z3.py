@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from collections.abc import Iterable, Sequence
 from fractions import Fraction as pyFraction
 from typing import Any, ClassVar, cast
@@ -149,7 +151,7 @@ class Z3Options(SolverOptions):
         except z3.z3types.Z3Exception as ex:
             raise PysmtValueError(f"Error setting the option '{name}={value}'") from ex
 
-    def __call__(self, solver: "Z3Solver"):
+    def __call__(self, solver: Z3Solver):
         self._set_option(solver.z3, "model", self.generate_models)
         if self.unsat_cores_mode is not None:
             self._set_option(solver.z3, "unsat_core", True)
@@ -515,7 +517,7 @@ class Z3Converter(Converter, DagWalker):
         elif formula.is_symbol() or formula.is_function_application():
             if formula.is_function_application():
                 type_ = formula.function_name().symbol_type()
-                type_ = cast(types._FunctionType, type_).return_type
+                type_ = cast("types._FunctionType", type_).return_type
             else:
                 type_ = formula.symbol_type()
 
@@ -793,7 +795,7 @@ class Z3Converter(Converter, DagWalker):
         return z3term
 
     def walk_real_constant(self, formula: FNode, **kwargs) -> z3.Ast:
-        frac = cast(pyFraction, formula.constant_value())
+        frac = cast("pyFraction", formula.constant_value())
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
         z3term = z3.Z3_mk_numeral(self.ctx.ref(), rep, self.z3RealSort.ast)
@@ -1047,11 +1049,11 @@ class Z3Converter(Converter, DagWalker):
         elif tp.is_int_type():
             return self.z3IntSort
         elif tp.is_array_type():
-            key_sort = self._type_to_z3(cast(types._ArrayType, tp).index_type)
-            val_sort = self._type_to_z3(cast(types._ArrayType, tp).elem_type)
+            key_sort = self._type_to_z3(cast("types._ArrayType", tp).index_type)
+            val_sort = self._type_to_z3(cast("types._ArrayType", tp).elem_type)
             return self.z3ArraySort(key_sort, val_sort)
         elif tp.is_bv_type():
-            return self.z3BitVecSort(cast(types._BVType, tp).width)
+            return self.z3BitVecSort(cast("types._BVType", tp).width)
         else:
             assert tp.is_custom_type(), f"Unsupported type '{tp}'"
             return self.z3Sort(tp)

@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import collections
 from io import StringIO
 from typing import TextIO
@@ -46,12 +48,12 @@ class TSSmtLibParser(SmtLibParser):
         # Add 'next' function
         self.interpreted["next"] = self._operator_adapter(self._next_var)
 
-    def _cmd_init(self, current: str, tokens: Tokenizer) -> "TSFormula":
+    def _cmd_init(self, current: str, tokens: Tokenizer) -> TSFormula:
         expr = self.get_expression(tokens)
         self.consume_closing(tokens, current)
         return TSFormula(expr, True)
 
-    def _cmd_trans(self, current: str, tokens: Tokenizer) -> "TSFormula":
+    def _cmd_trans(self, current: str, tokens: Tokenizer) -> TSFormula:
         expr = self.get_expression(tokens)
         self.consume_closing(tokens, current)
         return TSFormula(expr, False)
@@ -64,7 +66,7 @@ class TSSmtLibParser(SmtLibParser):
         else:
             raise PysmtValueError("'next' operator can be applied only to symbols")
 
-    def get_ts(self, script: TextIO) -> "TS":
+    def get_ts(self, script: TextIO) -> TS:
         init = self.env.formula_manager.TRUE()
         trans = self.env.formula_manager.TRUE()
 

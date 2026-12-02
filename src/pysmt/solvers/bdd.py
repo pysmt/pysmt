@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import SolverAPINotFound
 
 try:
@@ -145,7 +147,7 @@ class BddSolver(Solver):
 
     LOGICS = (pysmt.logics.QF_BOOL, pysmt.logics.BOOL)
     OptionsClass = BddOptions
-    converter: "BddConverter"
+    converter: BddConverter
 
     def __init__(self, environment, logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)

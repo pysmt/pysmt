@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from pysmt.exceptions import PysmtTypeError, PysmtValueError
 from pysmt.logics import QF_BV
 from pysmt.shortcuts import (

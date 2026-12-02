@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import pytest
 
 from tests.omt_examples import get_full_example_omt_formuale

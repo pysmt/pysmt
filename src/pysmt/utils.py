@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import itertools
 import re
 from collections.abc import Iterator, Sequence
@@ -25,9 +27,9 @@ from pysmt.exceptions import PysmtValueError
 
 
 def all_assignments(
-    bool_variables: Sequence["pysmt.fnode.FNode"],  # type: ignore [name-defined]
-    env: "pysmt.environment.Environment",  # type: ignore [name-defined]
-) -> Iterator[dict["pysmt.fnode.FNode", "pysmt.fnode.FNode"]]:  # type: ignore [name-defined]
+    bool_variables: Sequence[pysmt.fnode.FNode],  # type: ignore [name-defined]
+    env: pysmt.environment.Environment,  # type: ignore [name-defined]
+) -> Iterator[dict[pysmt.fnode.FNode, pysmt.fnode.FNode]]:  # type: ignore [name-defined]
     """Generates all possible assignments for a set of boolean variables."""
     mgr = env.formula_manager
     for set_ in powerset(bool_variables):

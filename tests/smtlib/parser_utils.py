@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import os
 import warnings
 from collections.abc import Callable, Iterator
@@ -95,7 +97,7 @@ def execute_script_fname(smtfile: str, logic: Logic, expected_result: bool):
                     stacklevel=2,
                 )
                 return
-            log = script.evaluate(cast(SmtLibSolver, solver))
+            log = script.evaluate(cast("SmtLibSolver", solver))
     except NoSolverAvailableError:
         raise SkipTest(f"No solver for logic {logic}.") from None
     except SolverReturnedUnknownResultError:

@@ -5,6 +5,8 @@ type checker (`pyright --verifytypes`). Raise FLOOR when the score improves, so
 that it never goes back down.
 """
 
+from __future__ import annotations
+
 import json
 import subprocess
 import sys

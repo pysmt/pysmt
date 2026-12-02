@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from io import StringIO
 
 from pysmt.shortcuts import get_env

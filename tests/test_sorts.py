@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from io import StringIO
 from typing import Any, cast
 
@@ -95,7 +97,7 @@ class TestSorts(TestCase):
     def test_fake_arrays(self):
         FakeArrayType = Type("FakeArray", 2)
         with self.assertRaises(PysmtValueError):
-            FreshSymbol(cast(Any, FakeArrayType))
+            FreshSymbol(cast("Any", FakeArrayType))
         FakeArrayII = self.env.type_manager.get_type_instance(FakeArrayType, INT, INT)
         self.assertEqual(str(FakeArrayII), "FakeArray{Int, Int}")
         self.assertEqual(FakeArrayII.as_smtlib(False), "(FakeArray Int Int)")
@@ -125,7 +127,7 @@ class TestSorts(TestCase):
 
         # Cannot instantiate a PartialType directly:
         with self.assertRaises(PysmtValueError):
-            FreshSymbol(cast(Any, SET))
+            FreshSymbol(cast("Any", SET))
 
         # (declare-sort A 0)
         # Uninterpreted sort

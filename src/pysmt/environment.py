@@ -21,6 +21,8 @@ singleton objects that are used throughout the system, such as the
 FormulaManager, Simplifier, HRSerializer, SimpleTypeChecker.
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable
 
 import pysmt.formula
@@ -172,14 +174,14 @@ class Environment:
         return self.dwf.get((nodetype, walker_class))
 
     @property
-    def factory(self) -> "pysmt.factory.Factory":
+    def factory(self) -> pysmt.factory.Factory:
         import pysmt.factory
 
         if self._factory is None:
             self._factory = pysmt.factory.Factory(self)
         return self._factory
 
-    def __enter__(self) -> "Environment":
+    def __enter__(self) -> Environment:
         """Entering a Context"""
         push_env(self)
         return self

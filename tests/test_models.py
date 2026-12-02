@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.logics import QF_BOOL, QF_LRA, QF_UFLIRA
 from pysmt.shortcuts import FALSE, GT, LT, And, Implies, Real, Solver, Symbol, get_env
 from pysmt.solvers.eager import EagerModel

@@ -15,7 +15,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from typing import Optional
+from __future__ import annotations
 
 import pysmt
 from pysmt.fnode import FNode
@@ -37,7 +37,7 @@ class TreeWalker(Walker):
 
     """
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         Walker.__init__(self, env)
         return
 

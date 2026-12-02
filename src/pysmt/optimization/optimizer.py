@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import warnings
 from collections.abc import Callable, Iterator, Sequence
 from fractions import Fraction
@@ -170,10 +172,10 @@ class Optimizer(Solver):
             soft_goal_value = model.get_value(soft_goal)
             assert soft_goal_value.is_bool_constant()
             if soft_goal_value.constant_value():
-                max_smt_weight += cast(int | Fraction, weight.constant_value())
+                max_smt_weight += cast("int | Fraction", weight.constant_value())
         if goal.real_weights():
             return mgr.Real(max_smt_weight)
-        return mgr.Int(cast(int, max_smt_weight))
+        return mgr.Int(cast("int", max_smt_weight))
 
     def _check_pareto_lexicographic_goals(self, goals: Any, mode: str):
         for goal in goals:
@@ -181,7 +183,7 @@ class Optimizer(Solver):
                 raise GoalNotSupportedError(self, goal, mode)
 
     def __enter__(self):
-        return cast(Optimizer, super().__enter__())
+        return cast("Optimizer", super().__enter__())
 
 
 class OptComparationFunctions:
@@ -240,12 +242,12 @@ class OptComparationFunctions:
             },
             BV: {
                 MinimizationGoal: {
-                    False: (cast(Callable, cast_bv), mgr.BVULT, mgr.BVULE),
-                    True: (cast(Callable, cast_bv), mgr.BVSLT, mgr.BVSLE),
+                    False: (cast("Callable", cast_bv), mgr.BVULT, mgr.BVULE),
+                    True: (cast("Callable", cast_bv), mgr.BVSLT, mgr.BVSLE),
                 },
                 MaximizationGoal: {
-                    False: (cast(Callable, cast_bv), mgr.BVUGT, mgr.BVUGE),
-                    True: (cast(Callable, cast_bv), mgr.BVSGT, mgr.BVSGE),
+                    False: (cast("Callable", cast_bv), mgr.BVUGT, mgr.BVUGE),
+                    True: (cast("Callable", cast_bv), mgr.BVSGT, mgr.BVSGE),
                 },
             },
         }
@@ -337,9 +339,9 @@ class OptSearchInterval(OptComparationFunctions):
             return 0
         l, u = self._lower, self._upper
         if self._lower is None and self._upper is not None:
-            l = self._upper - (cast(int | Fraction, abs(self._upper)) + 1)
+            l = self._upper - (cast("int | Fraction", abs(self._upper)) + 1)
         elif self._lower is not None and self._upper is None:
-            u = self._lower + cast(int | Fraction, abs(self._lower)) + 1
+            u = self._lower + cast("int | Fraction", abs(self._lower)) + 1
         term_type = self.environment.stc.get_type(self._obj.term())
         assert l is not None and u is not None
         if term_type.is_int_type() or term_type.is_bv_type():
@@ -393,7 +395,7 @@ class OptSearchInterval(OptComparationFunctions):
             v = obj_value.constant_value()
             # backend-aware: v may be a gmpy2 mpz/mpq, not a python int/Fraction
             assert is_pysmt_integer(v) or is_pysmt_fraction(v)
-            model_value = cast(Fraction | int, v)
+            model_value = cast("Fraction | int", v)
         if self._obj.is_minimization_goal():
             if self._upper is None or self._upper > model_value:
                 self._upper = model_value
@@ -592,7 +594,7 @@ class ExternalOptimizerMixin(Optimizer):
                         obj.val = self.get_value(obj.goal.term())
             self._pareto_cleanup()
             if last_model is not None:
-                yield last_model, [cast(FNode, obj.val) for obj in objs]
+                yield last_model, [cast("FNode", obj.val) for obj in objs]
                 self._pareto_block_model(client_data, objs)
             else:
                 terminated = True

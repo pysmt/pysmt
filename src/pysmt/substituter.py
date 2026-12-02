@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from typing import Any
 
 import pysmt
@@ -86,7 +88,7 @@ class FunctionInterpretation:
         self.function_body = function_body
 
     def interpret(
-        self, env: "pysmt.environment.Environment", actual_params: list[FNode]
+        self, env: pysmt.environment.Environment, actual_params: list[FNode]
     ) -> FNode:
         """Given a set of actual parameter, returns the 'value' of the
         function by substituting formal parameters with their actual
@@ -132,7 +134,7 @@ class Substituter(pysmt.walkers.IdentityDagWalker):
     separate calls to the substitution procedure.
     """
 
-    def __init__(self, env: "pysmt.environment.Environment"):
+    def __init__(self, env: pysmt.environment.Environment):
         pysmt.walkers.IdentityDagWalker.__init__(
             self, env=env, invalidate_memoization=True
         )
@@ -286,7 +288,7 @@ class MGSubstituter(Substituter):
     This is the default behavior since version 0.5
     """
 
-    def __init__(self, env: "pysmt.environment.Environment"):
+    def __init__(self, env: pysmt.environment.Environment):
         Substituter.__init__(self, env=env)
 
     @handles(set(op.ALL_TYPES) - op.QUANTIFIERS)

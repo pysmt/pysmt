@@ -23,8 +23,10 @@ reasoning about the type of formulae.
    arguments of a given function.
 """
 
+from __future__ import annotations
+
 from collections.abc import Collection, Iterable, Sequence
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 import pysmt
 import pysmt.operators as op
@@ -36,7 +38,7 @@ from pysmt.typing import BOOL, INT, REAL, STRING, PySMTType
 
 
 class SimpleTypeChecker(walkers.DagWalker):
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         walkers.DagWalker.__init__(self, env=env)
         # If `be_nice` is true, the `get_type` method will return None if
         # the type cannot be computed instead of than raising an exception.
@@ -55,7 +57,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         res = self.walk(formula)
         if not self.be_nice and res is None:
             raise PysmtTypeError(f"The formula '{formula!s}' is not well-formed")
-        return cast(PySMTType, res)
+        return cast("PySMTType", res)
 
     def walk_type_to_type(
         self,
@@ -170,9 +172,9 @@ class SimpleTypeChecker(walkers.DagWalker):
         self, formula: FNode, args: list[PySMTType], **kwargs
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
-        width = cast(types._BVType, args[0]).width
+        width = cast("types._BVType", args[0]).width
         for a in args[1:]:
-            if (not a.is_bv_type()) or width != cast(types._BVType, a).width:
+            if (not a.is_bv_type()) or width != cast("types._BVType", a).width:
                 return None
         return BOOL
 
@@ -191,8 +193,8 @@ class SimpleTypeChecker(walkers.DagWalker):
         # The type-checker only verifies that they are indeed
         # correct.
         try:
-            l_width = cast(types._BVType, args[0]).width
-            r_width = cast(types._BVType, args[1]).width
+            l_width = cast("types._BVType", args[0]).width
+            r_width = cast("types._BVType", args[1]).width
             target_width = formula.bv_width()
         except AttributeError:
             return None
@@ -206,7 +208,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         arg = args[0]
         if not arg.is_bv_type():
             return None
-        base_width = cast(types._BVType, arg).width
+        base_width = cast("types._BVType", arg).width
         target_width = formula.bv_width()
         start = formula.bv_extract_start()
         end = formula.bv_extract_end()
@@ -226,7 +228,7 @@ class SimpleTypeChecker(walkers.DagWalker):
         target_width = formula.bv_width()
         if target_width < formula.bv_rotation_step() or target_width < 0:
             return None
-        if target_width != cast(types._BVType, args[0]).width:
+        if target_width != cast("types._BVType", args[0]).width:
             return None
         return self.env.type_manager.BVType(target_width)
 
@@ -236,7 +238,7 @@ class SimpleTypeChecker(walkers.DagWalker):
     ) -> PySMTType | None:
         # pylint: disable=unused-argument
         target_width = formula.bv_width()
-        if target_width < cast(types._BVType, args[0]).width or target_width < 0:
+        if target_width < cast("types._BVType", args[0]).width or target_width < 0:
             return None
         return self.env.type_manager.BVType(target_width)
 
@@ -342,16 +344,16 @@ class SimpleTypeChecker(walkers.DagWalker):
         tp = name.symbol_type()
         assert tp.is_function_type()
 
-        if len(args) != len(cast(types._FunctionType, tp).param_types):
+        if len(args) != len(cast("types._FunctionType", tp).param_types):
             return None
 
         for arg, p_type in zip(
-            args, cast(types._FunctionType, tp).param_types, strict=True
+            args, cast("types._FunctionType", tp).param_types, strict=True
         ):
             if arg != p_type:
                 return None
 
-        return cast(types._FunctionType, tp).return_type
+        return cast("types._FunctionType", tp).return_type
 
     def walk_str_charat(
         self, formula: FNode, args: list[PySMTType], **kwargs
@@ -395,9 +397,9 @@ class SimpleTypeChecker(walkers.DagWalker):
             return None
         if (
             args[0].is_array_type()
-            and cast(types._ArrayType, args[0]).index_type == args[1]
+            and cast("types._ArrayType", args[0]).index_type == args[1]
         ):
-            return cast(types._ArrayType, args[0]).elem_type
+            return cast("types._ArrayType", args[0]).elem_type
         return None
 
     def walk_array_store(
@@ -408,8 +410,8 @@ class SimpleTypeChecker(walkers.DagWalker):
             return None
         if (
             args[0].is_array_type()
-            and cast(types._ArrayType, args[0]).index_type == args[1]
-            and cast(types._ArrayType, args[0]).elem_type == args[2]
+            and cast("types._ArrayType", args[0]).index_type == args[1]
+            and cast("types._ArrayType", args[0]).elem_type == args[2]
         ):
             return args[0]
         return None

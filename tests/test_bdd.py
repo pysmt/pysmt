@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from pysmt.exceptions import PysmtValueError
 from pysmt.logics import BOOL
 from pysmt.shortcuts import And, Bool, Exists, Not, Or, Solver, Symbol, qelim

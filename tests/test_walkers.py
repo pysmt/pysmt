@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import pysmt.operators as op
 from pysmt.exceptions import PysmtTypeError, UnsupportedOperatorError
 from pysmt.formula import FormulaManager

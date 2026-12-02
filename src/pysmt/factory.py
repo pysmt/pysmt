@@ -23,6 +23,8 @@ This makes it possible to write algorithms that do not depend on a
 particular solver.
 """
 
+from __future__ import annotations
+
 import os
 from collections.abc import Iterable, Sequence
 from functools import partial
@@ -313,7 +315,7 @@ class Factory:
         if name in self._all_solvers:
             raise SolverRedefinitionError(f"Solver {name} already defined")
         self._generic_solvers[name] = (args, logics)
-        solver = cast(type[SmtLibSolver], partial(SmtLibSolver, args, LOGICS=logics))
+        solver = cast("type[SmtLibSolver]", partial(SmtLibSolver, args, LOGICS=logics))
         solver.LOGICS = logics
         # mypy: UNSAT_CORE_SUPPORT is declared on UnsatCoreSolver, not SmtLibSolver
         setattr(solver, "UNSAT_CORE_SUPPORT", unsat_core_support)  # noqa: B010

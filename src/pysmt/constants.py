@@ -14,6 +14,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from __future__ import annotations
+
 import os
 from fractions import Fraction as pyFraction
 from typing import Any, cast
@@ -149,8 +151,8 @@ if USE_GMPY:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
             # Nothing to do
-            return cast(pyFraction, value)
-        return cast(pyFraction, FractionClass(value))
+            return cast("pyFraction", value)
+        return cast("pyFraction", FractionClass(value))
 else:
 
     def pysmt_fraction_from_rational(
@@ -159,18 +161,18 @@ else:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
             # Nothing to do
-            return cast(pyFraction, value)
+            return cast("pyFraction", value)
         # Python's Fraction is a bit picky, need to
         # construct the object in different ways
         if type(value) is mpq_type:
-            val = cast(Any, value)
+            val = cast("Any", value)
             n = Integer(val.numerator())
             d = Integer(val.denominator())
-            return cast(pyFraction, Fraction(n, d))
+            return cast("pyFraction", Fraction(n, d))
         elif type(value) is mpz_type:
-            return cast(pyFraction, Fraction(Integer(value)))
+            return cast("pyFraction", Fraction(Integer(value)))
         else:
-            return cast(pyFraction, Fraction(value))
+            return cast("pyFraction", Fraction(value))
 
 #
 # Algebraic Numbers Using Z3

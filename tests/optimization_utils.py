@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from collections.abc import Container, Iterator, Sequence
 from enum import Enum, auto
 from fractions import Fraction

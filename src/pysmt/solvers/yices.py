@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 import atexit
 import ctypes.util
 import glob
@@ -131,7 +133,7 @@ class YicesOptions(SolverOptions):
             if err == 502:  # CTX_INVALID_PARAMETER_VALUE:
                 raise PysmtValueError(f"Error setting the option '{name}={value}'")
 
-    def __call__(self, solver: "YicesSolver"):
+    def __call__(self, solver: YicesSolver):
         if self.generate_models:
             # Yices always generates models
             pass
@@ -146,7 +148,7 @@ class YicesOptions(SolverOptions):
         for k, v in self.solver_options.items():
             self._set_option(solver.yices_config, str(k), str(v))
 
-    def set_params(self, solver: "YicesSolver"):
+    def set_params(self, solver: YicesSolver):
         """Set Search Parameters.
 
         Yices makes a distinction between configuration and search
@@ -338,10 +340,10 @@ class YicesSolver(SmtLibBasicSolver):
             yval = yices_api.yval_t()
             errcode = yices_api.yices_get_value(self.model, titem, yval)
             self._check_error(errcode)
-            bvarray = yices_api.make_empty_int32_array(cast(_BVType, ty).width)
+            bvarray = yices_api.make_empty_int32_array(cast("_BVType", ty).width)
             errcode = yices_api.yices_val_get_bv(self.model, yval, bvarray)
             self._check_error(errcode)
-            res = [bvarray[i] for i in range(cast(_BVType, ty).width)]
+            res = [bvarray[i] for i in range(cast("_BVType", ty).width)]
             str_val = "".join(str(x) for x in reversed(res))
             return self.mgr.BV("#b" + str_val)
         else:
@@ -435,7 +437,7 @@ class YicesConverter(Converter, DagWalker):
         return res
 
     def walk_real_constant(self, formula: FNode, **kwargs) -> int:
-        frac = cast(pyFraction, formula.constant_value())
+        frac = cast("pyFraction", formula.constant_value())
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
         res = yices_api.yices_parse_rational(rep)
@@ -540,7 +542,7 @@ class YicesConverter(Converter, DagWalker):
     def walk_bv_constant(self, formula: FNode, **kwargs) -> int:
         width = formula.bv_width()
         res = None
-        value = cast(int, formula.constant_value())
+        value = cast("int", formula.constant_value())
         if value <= ((2**63) - 1):
             # we can use the numerical representation
             # Note: yices_api uses *signed* longs in the API, so the maximal

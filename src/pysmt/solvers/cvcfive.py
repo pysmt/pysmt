@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Iterable
 from typing import Any
 
@@ -63,7 +65,7 @@ class CVC5Options(SolverOptions):
         except BaseException as ex:
             raise PysmtValueError(f"Error setting the option '{name}={value}'") from ex
 
-    def __call__(self, solver: "CVC5Solver"):
+    def __call__(self, solver: CVC5Solver):
         if solver.logic_name == "QF_SLIA":
             self._set_option(solver.cvc5_solver, "strings-exp", "true")
 
@@ -235,7 +237,7 @@ class CVC5Solver(SmtLibBasicSolver):
 
 
 class CVC5Converter(Converter, DagWalker):
-    def __init__(self, environment: Environment, parent_solver: "CVC5Solver"):
+    def __init__(self, environment: Environment, parent_solver: CVC5Solver):
         DagWalker.__init__(self, environment)
 
         self.parent_solver = parent_solver

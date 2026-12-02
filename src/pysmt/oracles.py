@@ -26,9 +26,11 @@ properties of formulae.
  * TypesOracle provides the list of types in the formula
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable, Iterable
 from itertools import chain
-from typing import Optional, cast
+from typing import cast
 
 import pysmt
 import pysmt.operators as op
@@ -59,7 +61,7 @@ class SizeOracle(walkers.DagWalker):
         MEASURE_BOOL_DAG,
     ) = range(6)
 
-    def __init__(self, env: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, env: pysmt.environment.Environment | None = None):
         walkers.DagWalker.__init__(self, env=env)
 
         self.measure_to_fun: dict[int, Callable] = {
@@ -244,7 +246,7 @@ class TheoryOracle(walkers.DagWalker):
             theory_out = Theory()
         # Extend Theory with function return type
         rtype = cast(
-            types._FunctionType, formula.function_name().symbol_type()
+            "types._FunctionType", formula.function_name().symbol_type()
         ).return_type
         theory_out = theory_out.combine(self._theory_from_type(rtype))
         theory_out.uninterpreted = True
@@ -465,7 +467,7 @@ class AtomsOracle(walkers.DagWalker):
         return None
 
     def walk_function(self, formula: FNode, **kwargs) -> frozenset[FNode] | None:
-        f_type = cast(types._FunctionType, formula.function_name().symbol_type())
+        f_type = cast("types._FunctionType", formula.function_name().symbol_type())
         if f_type.return_type.is_bool_type():
             return frozenset([formula])
         return None
@@ -547,7 +549,7 @@ class TypesOracle(walkers.DagWalker):
 
     @walkers.handles(op.FUNCTION)
     def walk_function(self, formula: FNode, **kwargs) -> frozenset[PySMTType]:
-        ftype = cast(types._FunctionType, formula.function_name().symbol_type())
+        ftype = cast("types._FunctionType", formula.function_name().symbol_type())
         return frozenset([ftype.return_type, *ftype.param_types])
 
     @walkers.handles(op.QUANTIFIERS)
@@ -567,7 +569,7 @@ class TypesOracle(walkers.DagWalker):
 
 
 def get_logic(
-    formula: FNode, env: Optional["pysmt.environment.Environment"] = None
+    formula: FNode, env: pysmt.environment.Environment | None = None
 ) -> Logic:
     if env is None:
         env = pysmt.environment.get_env()

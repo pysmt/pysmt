@@ -15,10 +15,12 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Iterator
 from fractions import Fraction
 from io import StringIO
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 import pysmt
 import pysmt.operators as op
@@ -41,7 +43,7 @@ class HRPrinter(TreeWalker):
     """
 
     def __init__(
-        self, stream: StringIO, env: Optional["pysmt.environment.Environment"] = None
+        self, stream: StringIO, env: pysmt.environment.Environment | None = None
     ):
         TreeWalker.__init__(self, env=env)
         self.stream = stream
@@ -106,7 +108,7 @@ class HRPrinter(TreeWalker):
             type(formula.constant_value())
         )
         # TODO: Remove this once issue 113 in gmpy2 is solved
-        v = cast(Fraction, formula.constant_value())
+        v = cast("Fraction", formula.constant_value())
         n, d = v.numerator, v.denominator
         if d == 1:
             self.write(f"{n}.0")
@@ -129,7 +131,7 @@ class HRPrinter(TreeWalker):
         # This is the simplest SMT-LIB way of printing the value of a BV
         # self.write("(_ bv%d %d)" % (formula.bv_width(),
         #                             formula.constant_value()))
-        self.write(f"{cast(int, formula.constant_value())}_{formula.bv_width()}")
+        self.write(f"{cast('int', formula.constant_value())}_{formula.bv_width()}")
 
     def walk_algebraic_constant(self, formula):
         self.write(str(formula.constant_value()))
@@ -405,7 +407,7 @@ class HRSerializer:
 
     PrinterClass = HRPrinter
 
-    def __init__(self, environment: Optional["pysmt.environment.Environment"] = None):
+    def __init__(self, environment: pysmt.environment.Environment | None = None):
         self.environment = environment
 
     def serialize(

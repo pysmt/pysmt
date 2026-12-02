@@ -16,6 +16,8 @@
 #   limitations under the License.
 #
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from typing import Any, cast
 
@@ -108,7 +110,7 @@ class Goal:
     def term(self) -> FNode:
         raise NotImplementedError
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         raise NotImplementedError
 
 
@@ -131,7 +133,7 @@ class MaximizationGoal(Goal):
         self.formula = formula
         self._bv_signed = signed
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MaximizationGoal
 
     def term(self) -> FNode:
@@ -163,7 +165,7 @@ class MinimizationGoal(Goal):
         self.formula = formula
         self._bv_signed = sign
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MinimizationGoal
 
     def term(self) -> FNode:
@@ -284,7 +286,7 @@ class MaxSMTGoal(Goal):
                     f"Weight '{weight!s}' has to be an integer because the flag 'real_weights' is set to 'False'; given type is: '{weight_type!s}'"
                 )
             if weight_type.is_int_type() and self._real_weights:
-                weight = mgr.Real(cast(int, weight.constant_value()))
+                weight = mgr.Real(cast("int", weight.constant_value()))
             self.soft.append((clause, weight))
         else:
             # Int and Real check the Python type of the weight at runtime
@@ -314,7 +316,7 @@ class MaxSMTGoal(Goal):
         assert formula is not None, "Empty MaxSMT goal passed"
         return formula
 
-    def opt(self) -> type["Goal"]:
+    def opt(self) -> type[Goal]:
         return MaximizationGoal
 
     def __repr__(self) -> str:

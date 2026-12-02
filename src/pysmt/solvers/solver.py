@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from collections.abc import Iterable, Iterator
 from fractions import Fraction
 from typing import (
@@ -93,7 +95,7 @@ class Solver:
         """
         raise NotImplementedError
 
-    def get_model(self) -> "Model":
+    def get_model(self) -> Model:
         """Returns an instance of Model that survives the solver instance.
 
         Restrictions: Requires option generate_models to be set to
@@ -280,7 +282,7 @@ class Solver:
             res[f] = v
         return res
 
-    def __enter__(self) -> "Solver":
+    def __enter__(self) -> Solver:
         """Manages entering a Context (i.e., with statement)"""
         return self
 
@@ -482,8 +484,8 @@ class UnsatCoreSolver(Solver):
         """
         raise NotImplementedError
 
-    def __enter__(self) -> "UnsatCoreSolver":
-        return cast(UnsatCoreSolver, super().__enter__())
+    def __enter__(self) -> UnsatCoreSolver:
+        return cast("UnsatCoreSolver", super().__enter__())
 
 
 class Model:
@@ -632,7 +634,7 @@ class Converter:
     # (Z3). Those converters rename it to a fresh, unused name on the
     # way in and undo the renaming on the way out.
     _empty_name_subst: str | None = None
-    mgr: "pysmt.formula.FormulaManager"
+    mgr: pysmt.formula.FormulaManager
 
     def _rename_empty(self, name: str) -> str:
         """Map a pySMT symbol name to the name used by the solver."""

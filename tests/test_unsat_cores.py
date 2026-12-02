@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from typing import Any, cast
 
 from pysmt.exceptions import (
@@ -201,7 +203,7 @@ class TestUnsatCores(TestCase):
             self.assertFalse(r)
             with self.assertRaises(SolverNotConfiguredForUnsatCoresError):
                 # Solver does not declare get_unsat_core, MathSAT implements it
-                cast(Any, s).get_unsat_core()
+                cast("Any", s).get_unsat_core()
 
     @skipIfNoUnsatCoreSolverForLogic(QF_BOOL)
     def test_assumptions(self):

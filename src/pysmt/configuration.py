@@ -38,6 +38,8 @@ Wrapper solvers are defined using the smtlibsolver section + the name
 of the solver.
 """
 
+from __future__ import annotations
+
 import configparser as cp
 import os.path
 from warnings import warn
