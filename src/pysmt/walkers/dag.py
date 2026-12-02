@@ -50,9 +50,8 @@ class DagWalker(Walker):
 
         self.memoization: dict[FNode, Any] = {}
         self.invalidate_memoization = invalidate_memoization
-        self.stack: list[
-            tuple[bool, FNode | Any]
-        ] = []  # TODO consider to create a generic type variable instead of Any
+        # Subclasses may push extra items, e.g. the polarity in rewritings
+        self.stack: list[tuple[Any, ...]] = []
 
     def _get_children(self, formula: FNode) -> Any:
         return formula.args()

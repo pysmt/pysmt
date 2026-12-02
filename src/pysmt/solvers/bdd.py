@@ -18,18 +18,22 @@
 from pysmt.exceptions import SolverAPINotFound
 
 try:
-    import repycudd  # type: ignore[import]
+    import repycudd
 except ImportError as ex:
     raise SolverAPINotFound from ex
+
+from typing import Any
 
 import pysmt.logics
 from pysmt import typing as types
 from pysmt.decorators import catch_conversion_error, clear_pending_pop
 from pysmt.exceptions import ConvertExpressionError, PysmtTypeError, PysmtValueError
+from pysmt.fnode import FNode
 from pysmt.oracles import get_logic
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.qelim import QuantifierEliminator
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
+from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker
 
 
@@ -141,6 +145,7 @@ class BddSolver(Solver):
 
     LOGICS = (pysmt.logics.QF_BOOL, pysmt.logics.BOOL)
     OptionsClass = BddOptions
+    converter: "BddConverter"
 
     def __init__(self, environment, logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
@@ -156,11 +161,11 @@ class BddSolver(Solver):
         # the bdd at the i-th element of the list contains the bdd of
         # the conjunction of all previous expressions.
         # The construction of the Bdd is done during solve()
-        self.assertions_stack = None
+        self.assertions_stack: list[tuple[FNode, Any]] = []
         self.reset_assertions()  # Initialize the stack
 
-        self.backtrack = []
-        self.latest_model = None
+        self.backtrack: list[int] = []
+        self.latest_model: EagerModel | None = None
 
     @clear_pending_pop
     def reset_assertions(self):
@@ -198,7 +203,7 @@ class BddSolver(Solver):
     def get_value(self, item):
         if self.latest_model is None:
             self.get_model()
-        return self.latest_model.get_value(item)
+        return assert_not_none(self.latest_model).get_value(item)
 
     def get_model(self):
         # TODO: We could provide a more sophisticated Model class,

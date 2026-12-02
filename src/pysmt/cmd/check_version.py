@@ -20,7 +20,7 @@ from pysmt.exceptions import SolverAPINotFound
 def check_version(module):
     try:
         if module == "picosat":
-            import picosat  # type: ignore[import]
+            import picosat
 
             version = picosat.picosat_version()
 

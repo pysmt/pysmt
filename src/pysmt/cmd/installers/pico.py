@@ -18,6 +18,7 @@ import os
 import urllib.request
 
 from pysmt.cmd.installers.base import SolverInstaller
+from pysmt.utils import assert_not_none
 
 
 class PicoSATInstaller(SolverInstaller):
@@ -58,7 +59,9 @@ class PicoSATInstaller(SolverInstaller):
         SolverInstaller.download(self)
 
     def compile(self):
-        picosat_dir = os.path.join(self.extract_path, f"picosat-{self.solver_version}")
+        picosat_dir = os.path.join(
+            assert_not_none(self.extract_path), f"picosat-{self.solver_version}"
+        )
         SolverInstaller.run(
             "bash configure.sh",
             directory=picosat_dir,
@@ -70,13 +73,16 @@ class PicoSATInstaller(SolverInstaller):
         SolverInstaller.run_setup_py(["build"], self.extract_path)
 
     def move(self):
-        bdir = os.path.join(self.extract_path, "build")
+        bdir = os.path.join(assert_not_none(self.extract_path), "build")
         sodir = glob.glob(bdir + "/lib.*")[0]
 
         for f in os.listdir(sodir):
             if f.endswith(".so"):
                 SolverInstaller.mv(os.path.join(sodir, f), self.site_dir)
-        SolverInstaller.mv(os.path.join(self.extract_path, "picosat.py"), self.site_dir)
+        SolverInstaller.mv(
+            os.path.join(assert_not_none(self.extract_path), "picosat.py"),
+            self.site_dir,
+        )
 
     def get_installed_version(self):
         return self.get_installed_version_script("picosat")

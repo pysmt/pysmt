@@ -27,7 +27,10 @@ class TestBdd(TestCase):
     def setUp(self):
         self.x, self.y = Symbol("x"), Symbol("y")
 
+        from pysmt.solvers.bdd import BddSolver
+
         self.bdd_solver = Solver(logic=BOOL, name="bdd")
+        assert isinstance(self.bdd_solver, BddSolver)
         self.bdd_converter = self.bdd_solver.converter
 
         trail = [And, Or, And, Or]
@@ -124,7 +127,7 @@ class TestBdd(TestCase):
 
     @skipIfSolverNotAvailable("bdd")
     def test_reordering_algorithms(self):
-        from pysmt.solvers.bdd import BddOptions
+        from pysmt.solvers.bdd import BddOptions, BddSolver
 
         for algo in BddOptions.CUDD_ALL_REORDERING_ALGORITHMS:
             with Solver(
@@ -135,12 +138,15 @@ class TestBdd(TestCase):
                     "reordering_algorithm": algo,
                 },
             ) as s:
+                assert isinstance(s, BddSolver)
                 s.add_assertion(self.big_tree)
                 self.assertTrue(s.solve())
                 self.assertEqual(algo, s.ddmanager.ReorderingStatus()[1])
 
     @skipIfSolverNotAvailable("bdd")
     def test_fixed_ordering(self):
+        from pysmt.solvers.bdd import BddSolver
+
         f_order = [self.x, self.y]
         r_order = list(reversed(f_order))
 
@@ -148,6 +154,7 @@ class TestBdd(TestCase):
             with Solver(
                 name="bdd", logic=BOOL, solver_options={"static_ordering": order}
             ) as s:
+                assert isinstance(s, BddSolver)
                 s.add_assertion(self.big_tree)
                 self.assertTrue(s.solve())
 
@@ -168,6 +175,8 @@ class TestBdd(TestCase):
 
     @skipIfSolverNotAvailable("bdd")
     def test_initial_ordering(self):
+        from pysmt.solvers.bdd import BddSolver
+
         with Solver(
             name="bdd",
             logic=BOOL,
@@ -176,6 +185,7 @@ class TestBdd(TestCase):
                 "dynamic_reordering": True,
             },
         ) as s:
+            assert isinstance(s, BddSolver)
             s.add_assertion(self.big_tree)
             self.assertTrue(s.solve())
             self.assertNotEqual(s.ddmanager.ReorderingStatus()[1], 0)

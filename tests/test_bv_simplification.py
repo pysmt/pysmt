@@ -15,6 +15,9 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from collections.abc import Callable
+
+from pysmt.fnode import FNode
 from pysmt.logics import QF_BV
 from pysmt.shortcuts import (
     BV,
@@ -63,7 +66,7 @@ class TestBvSimplification(TestCase):
         super().setUp()
 
         self.width = 4
-        self.bin_operators = [
+        self.bin_operators: list[Callable[[FNode, FNode], FNode]] = [
             BVAnd,
             BVOr,
             BVXor,
@@ -89,7 +92,7 @@ class TestBvSimplification(TestCase):
         self.unary_operators = [BVNot, BVNeg]
         self.special_operators = [BVZExt, BVSExt, BVRor, BVRol]
         self.solver = None
-        self.solver_simplify = None
+        self.solver_simplify: Callable[[FNode], FNode] | None = None
 
     def all_bv_numbers(self, width=None):
         if width is None:
@@ -111,6 +114,7 @@ class TestBvSimplification(TestCase):
 
     def check(self, f):
         simp_f = f.simplify()
+        assert self.solver_simplify is not None
         solver_f = self.solver_simplify(f)
         self.assertEqual(solver_f, simp_f)
 

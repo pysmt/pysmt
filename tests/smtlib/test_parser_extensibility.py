@@ -17,6 +17,7 @@
 #
 import collections
 from io import StringIO
+from typing import TextIO
 
 from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError, UnknownSmtLibCommandError
@@ -63,7 +64,7 @@ class TSSmtLibParser(SmtLibParser):
         else:
             raise PysmtValueError("'next' operator can be applied only to symbols")
 
-    def get_ts(self, script: StringIO) -> "TS":
+    def get_ts(self, script: TextIO) -> "TS":
         init = self.env.formula_manager.TRUE()
         trans = self.env.formula_manager.TRUE()
 

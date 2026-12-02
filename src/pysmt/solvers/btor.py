@@ -23,7 +23,7 @@ from pysmt.exceptions import SolverAPINotFound
 from pysmt.fnode import FNode
 
 try:
-    import pyboolector  # type: ignore[import]
+    import pyboolector
 
     # Fixing interface for cython 3.1+
     #
@@ -60,6 +60,7 @@ from pysmt.solvers.solver import (
     SolverOptions,
     UnsatCoreSolver,
 )
+from pysmt.typing import is_array_type, is_bv_type
 from pysmt.walkers import DagWalker
 
 
@@ -207,6 +208,7 @@ class BoolectorOptions(SolverOptions):
 
 
 class BoolectorSolver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
+    converter: "BTORConverter"
     LOGICS = (
         QF_BV,
         QF_UFBV,
@@ -362,16 +364,16 @@ class BoolectorSolver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSol
         elif itype.is_bool_type():
             return _back_bool(titem.assignment)
         else:
-            assert itype.is_array_type()
+            assert is_array_type(itype)
             assert itype.index_type.is_bv_type() or itype.index_type.is_bool_type()
             assert itype.elem_type.is_bv_type() or itype.elem_type.is_bool_type()
 
-            if itype.index_type.is_bv_type():
+            if is_bv_type(itype.index_type):
                 _back_index = _back_bv_func(itype.index_type.width)
             else:
                 _back_index = _back_bool
 
-            if itype.elem_type.is_bv_type():
+            if is_bv_type(itype.elem_type):
                 _back_elem = _back_bv_func(itype.elem_type.width)
                 default_elem = self.mgr.BV(0, itype.elem_type.width)
             else:

@@ -16,8 +16,10 @@
 #   limitations under the License.
 #
 
-from typing import cast
+from collections.abc import Callable
+from typing import Any, cast
 
+from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtValueError
 from pysmt.fnode import FNode
@@ -259,7 +261,7 @@ class MaxSMTGoal(Goal):
         self._bv_signed = False
         self._real_weights = real_weights
 
-    def add_soft_clause(self, clause: FNode, weight: FNode):
+    def add_soft_clause(self, clause: FNode, weight: FNode | int | float | Fraction):
         """Accepts soft clauses and the relative weights"""
         mgr = self.env.formula_manager
         get_type = self.env.stc.get_type
@@ -285,7 +287,10 @@ class MaxSMTGoal(Goal):
                 weight = mgr.Real(cast(int, weight.constant_value()))
             self.soft.append((clause, weight))
         else:
-            WeightFnodeClass = mgr.Real if self.real_weights() else mgr.Int
+            # Int and Real check the Python type of the weight at runtime
+            WeightFnodeClass: Callable[[Any], FNode] = (
+                mgr.Real if self.real_weights() else mgr.Int
+            )
             self.soft.append((clause, WeightFnodeClass(weight)))
 
     def is_maxsmt_goal(self) -> bool:

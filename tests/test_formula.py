@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from typing import Any, cast
+
 from pysmt.constants import Fraction, Integer
 from pysmt.environment import Environment
 from pysmt.exceptions import (
@@ -584,7 +586,7 @@ class TestFormulaManager(TestCase):
         self.assertTrue(n.is_bool_constant())
 
         with self.assertRaises(PysmtTypeError):
-            self.mgr.Bool(42)
+            self.mgr.Bool(cast(Any, 42))
 
     def test_plus_node(self):
         with self.assertRaises(PysmtTypeError):
@@ -872,7 +874,7 @@ class TestFormulaManager(TestCase):
         # However, we cannot use infix pySMT Equals, since const1 is a
         # python int!!!
         with self.assertRaises(AttributeError):
-            const1.Equals(const2)
+            cast(Any, const1).Equals(const2)
 
         # We use the usual syntax to build a constant with a fixed width
         const1_8 = self.mgr.BV(3, width=8)
@@ -1077,7 +1079,7 @@ class TestFormulaManager(TestCase):
         self.assertIs(c3, c4)
 
         if HAS_GMPY:
-            from gmpy2 import mpq, mpz  # type: ignore[import]
+            from gmpy2 import mpq, mpz
 
             v5 = (mpz(1), mpz(2))
             v6 = mpq(1, 2)

@@ -508,13 +508,17 @@ class TestOptimization(TestCase):
 
                 # First optimization: maximize x
                 test_id_str = f"test_first_subsequent_optimization {oname}"
-                model, _ = check_basic(opt, max_x, Int(3), test_id_str)
+                result = check_basic(opt, max_x, Int(3), test_id_str)
+                assert result is not None
+                model, _ = result
                 self.assertEqual(model.get_value(y), Int(0))
 
                 # Second optimization: maximize y
                 opt.add_assertion(formula)
                 test_id_str = f"test_second_subsequent_optimization {oname}"
-                model, _ = check_basic(opt, max_y, Int(3), test_id_str)
+                result = check_basic(opt, max_y, Int(3), test_id_str)
+                assert result is not None
+                model, _ = result
                 self.assertEqual(model.get_value(x), Int(0))
 
     def test_subsequent_lexicographic_optimizations(self):
@@ -536,18 +540,22 @@ class TestOptimization(TestCase):
                 max_x = MaximizationGoal(x)
                 max_y = MaximizationGoal(y)
                 test_id_str = f"test_first_subsequent_optimization {oname}"
-                model, _ = check_lexicographic(
+                result = check_lexicographic(
                     opt, [max_x, max_y], [Int(3), Int(0)], test_id_str
                 )
+                assert result is not None
+                model, _ = result
 
                 self.assertEqual(model.get_value(x), Int(3))
                 self.assertEqual(model.get_value(y), Int(0))
 
                 # Second optimization: maximize y
                 test_id_str = f"test_second_subsequent_optimization {oname}"
-                model, _ = check_lexicographic(
+                result = check_lexicographic(
                     opt, [max_y, max_x], [Int(3), Int(0)], test_id_str
                 )
+                assert result is not None
+                model, _ = result
 
                 self.assertEqual(model.get_value(x), Int(0))
                 self.assertEqual(model.get_value(y), Int(3))
@@ -676,7 +684,9 @@ class TestOptimization(TestCase):
                 opt.add_assertion(formula)
 
                 test_id_str = f"test_first_subsequent_maxsmt_optimizations {oname}"
-                model, _ = check_basic(opt, max_smt_goal, Int(8), test_id_str)
+                result = check_basic(opt, max_smt_goal, Int(8), test_id_str)
+                assert result is not None
+                model, _ = result
                 self.assertEqual(model.get_value(x), Int(6))
 
         # test same formula with same weights
@@ -690,7 +700,9 @@ class TestOptimization(TestCase):
                 opt.add_assertion(formula)
 
                 test_id_str = f"test_first_subsequent_maxsmt_optimizations {oname}"
-                model, _ = check_basic(opt, max_smt_goal, Int(12), test_id_str)
+                result = check_basic(opt, max_smt_goal, Int(12), test_id_str)
+                assert result is not None
+                model, _ = result
                 self.assertEqual(model.get_value(x), Int(6))
 
 

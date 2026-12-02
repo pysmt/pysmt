@@ -27,7 +27,7 @@ from pysmt.logics import Logic
 from pysmt.typing import PySMTType
 
 try:
-    import z3  # type: ignore[import]
+    import z3
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
@@ -985,6 +985,8 @@ class Z3Converter(Converter, DagWalker):
         else:
             raise NotImplementedError(f"Unsupported sort in conversion: {sort}")
 
+    # Called in the class body to build the walk_* methods, not on instances
+    @staticmethod
     def make_walk_nary(func):
         def walk_nary(self, formula, args, **kwargs):
             _args, sz = self._to_ast_array(args)
@@ -994,6 +996,7 @@ class Z3Converter(Converter, DagWalker):
 
         return walk_nary
 
+    @staticmethod
     def make_walk_binary(func):
         def walk_binary(self, formula, args, **kwargs):
             z3term = func(self.ctx.ref(), args[0], args[1])

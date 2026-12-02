@@ -44,9 +44,9 @@ class TestCVCQuantifiers(TestCase):
     def test_real(self):
         r, s = Symbol("r", REAL), Symbol("s", REAL)
         f = ForAll([r], Implies(LT(Real(0), r), LT(s, r)))
-        with Solver(name="cvc5", logic=LRA) as s:
-            s.add_assertion(f)
-            res = s.solve()
+        with Solver(name="cvc5", logic=LRA) as solver:
+            solver.add_assertion(f)
+            res = solver.solve()
             self.assertTrue(res)
 
 

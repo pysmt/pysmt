@@ -17,11 +17,12 @@
 #
 import os.path as path
 from itertools import chain
+from typing import Any
 
 from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError
 from pysmt.logics import QF_LIA, QF_LRA
-from pysmt.optimization.goal import MaximizationGoal
+from pysmt.optimization.goal import Goal, MaximizationGoal
 from pysmt.shortcuts import (
     BOOL,
     GE,
@@ -95,11 +96,11 @@ def qf_lia_two_variables_multi_obj_example():
     maximize_x = MaximizationGoal(x)
     maximize_y = MaximizationGoal(y)
 
-    goals_dict = {}
+    goals_dict: dict[tuple[tuple[Goal, ...], OptimizationTypes], list[Any]] = {}
 
     # lexicographic
     goals = (maximize_x, maximize_y)
-    goal_values = [int_3, Int(1)]
+    goal_values: list[Any] = [int_3, Int(1)]
     goals_dict[(goals, OptimizationTypes.LEXICOGRAPHIC)] = goal_values
 
     # pareto
@@ -156,11 +157,11 @@ def qf_lia_2_int_2_bools_multiple_objective():
     maximize_x = MaximizationGoal(x)
     maximize_y = MaximizationGoal(y)
 
-    goals_dict = {}
+    goals_dict: dict[tuple[tuple[Goal, ...], OptimizationTypes], list[Any]] = {}
 
     # lexicographic
     goals = (maximize_x, maximize_y)
-    goal_values = [int_3, Int(1)]
+    goal_values: list[Any] = [int_3, Int(1)]
     goals_dict[(goals, OptimizationTypes.LEXICOGRAPHIC)] = goal_values
 
     # pareto

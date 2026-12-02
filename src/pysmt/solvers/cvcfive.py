@@ -25,11 +25,11 @@ from pysmt.logics import Logic
 from pysmt.typing import PySMTType, _ArrayType, _BVType, _FunctionType
 
 try:
-    import cvc5  # type: ignore[import]
+    import cvc5
 except ImportError as ex:
     raise SolverAPINotFound from ex
 
-from cvc5 import Kind  # type: ignore[import]
+from cvc5 import Kind
 
 import pysmt.typing as types
 from pysmt.constants import Fraction, is_pysmt_integer
@@ -44,6 +44,7 @@ from pysmt.logics import ALIA, AUFLIA, AUFLIRA, AUFNIRA, PYSMT_LOGICS
 from pysmt.solvers.eager import EagerModel
 from pysmt.solvers.smtlib import SmtLibBasicSolver
 from pysmt.solvers.solver import Converter, Solver, SolverOptions
+from pysmt.utils import assert_not_none
 from pysmt.walkers import DagWalker
 
 
@@ -114,7 +115,7 @@ class CVC5Solver(SmtLibBasicSolver):
     def __init__(self, environment: Environment, logic: Logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
         self.cvc5_solver = cvc5.Solver()
-        self.declarations = None
+        self.declarations: set[FNode] | None = None
         self.logic_name = str(logic)
         if self.logic_name.endswith("*"):
             # Const-array extension (pySMT-internal suffix)
@@ -197,10 +198,11 @@ class CVC5Solver(SmtLibBasicSolver):
         return
 
     def print_model(self, name_filter=None):
+        declarations = assert_not_none(self.declarations)
         if name_filter is None:
-            var_set = self.declarations
+            var_set: Iterable[FNode] = declarations
         else:
-            var_set = (var for var in self.declarations if name_filter(var))
+            var_set = (var for var in declarations if name_filter(var))
         for var in var_set:
             print("%s = %s", (var.symbol_name(), self.get_value(var)))
         return

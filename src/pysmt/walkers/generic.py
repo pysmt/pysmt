@@ -53,7 +53,7 @@ class handles:
         else:
             assert all(isinstance(x, int) for x in nodetypes)
             nt = cast(tuple[int], nodetypes)
-        self.nodetypes: list[int] = list(cast(Iterable[int], nt))
+        self.nodetypes: list[int] = list(nt)
 
     def __call__(self, func: Callable) -> Callable:
         nodetypes = self.nodetypes

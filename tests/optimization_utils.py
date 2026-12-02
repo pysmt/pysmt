@@ -1,4 +1,4 @@
-from collections.abc import Iterator, Sequence
+from collections.abc import Container, Iterator, Sequence
 from enum import Enum, auto
 from fractions import Fraction
 from typing import Any
@@ -184,7 +184,7 @@ def generate_examples_with_solvers(
 def solve_given_example(
     optimization_example: OMTTestCase,
     solver_name: str,
-    test_to_skip: set[tuple[str, OptimizationTypes, str]] | None = None,
+    test_to_skip: Container[tuple[str, OptimizationTypes, str]] | None = None,
 ):
     """
     Method to solve a single OMTTestCase using the given solver.

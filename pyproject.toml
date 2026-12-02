@@ -28,6 +28,8 @@ dev = [
     "ruff==0.17.0",
     # filelock, which pre-commit needs, has no security fix for Python 3.10
     "pre-commit==4.6.2; python_version >= '3.11'",
+    # The verifytypes score, checked against a floor in CI, depends on the version
+    "pyright==1.1.414",
 ]
 docs = ["sphinx"]
 
@@ -53,7 +55,7 @@ target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF", "PGH003", "TID251"]
 ignore = [
     "E501",  # line-too-long: handled by the formatter; the rest are unsplittable
     "F403",  # star imports are deliberate in tests and examples
@@ -77,10 +79,34 @@ ignore = [
 # The pysmt imports follow the z3 availability check and its global settings.
 "src/pysmt/solvers/z3.py" = ["E402"]
 
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"typing_extensions".msg = "pySMT has no runtime dependencies: import typing_extensions only under `if TYPE_CHECKING:`, with `# noqa: TID251`"
+
 [tool.ruff.format]
 
 [tool.mypy]
 files = ["src/pysmt", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+enable_error_code = ["ignore-without-code"]
+
+# Solver bindings are optional: the results must not depend on which ones are installed
+[[tool.mypy.overrides]]
+module = [
+    "z3", "z3.*",
+    "cvc5", "cvc5.*",
+    "mathsat", "mathsat.*",
+    "yices_api", "yices_api.*",
+    "pyboolector", "pyboolector.*",
+    "picosat", "picosat.*",
+    "repycudd", "repycudd.*",
+    "gmpy2", "gmpy2.*",
+    "pyximport", "pyximport.*",
+    "IPython", "IPython.*",
+]
+ignore_missing_imports = true
+follow_imports = "skip"
 
 [tool.coverage.run]
 omit = ["src/pysmt/cmd/*", "tests/*"]

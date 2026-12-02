@@ -20,7 +20,7 @@
 import collections
 from collections.abc import Callable
 from fractions import Fraction
-from typing import Union, cast
+from typing import Any, Union, cast
 
 import pysmt
 import pysmt.smtlib
@@ -96,6 +96,9 @@ from pysmt.typing import BOOL, INT, REAL, STRING, BVType, PySMTType
 from pysmt.utils import twos_complement
 
 FNodeContent = collections.namedtuple("FNodeContent", ["node_type", "args", "payload"])
+
+# Infix operators convert Python constants to constants of the other operand's sort
+_InfixOperand = Union["FNode", int, float, Fraction]
 
 
 class FNode:
@@ -747,7 +750,10 @@ class FNode:
     # Infix Notation
     @assert_infix_enabled
     def _apply_infix(
-        self, right: "FNode", function: Callable, bv_function: Callable | None = None
+        self,
+        right: _InfixOperand,
+        function: Callable,
+        bv_function: Callable | None = None,
     ) -> "FNode":
         # Default bv_function to function
         if bv_function is None:
@@ -759,34 +765,38 @@ class FNode:
         return function(self, right)
 
     @assert_infix_enabled
-    def _infix_prepare_arg(self, arg: "FNode", expected_type: PySMTType) -> "FNode":
+    def _infix_prepare_arg(
+        self, arg: _InfixOperand, expected_type: PySMTType
+    ) -> "FNode":
         mgr = _mgr()
         if isinstance(arg, FNode):
             return arg
+        # The constructors below check the Python type of arg at runtime
+        value: Any = arg
 
         # BVs
-        if expected_type.is_bv_type():
-            return mgr.BV(arg, width=expected_type.width)
+        if types.is_bv_type(expected_type):
+            return mgr.BV(value, width=expected_type.width)
         # Boolean, Integer and Arithmetic
         elif expected_type.is_bool_type():
-            return mgr.Bool(arg)
+            return mgr.Bool(value)
         elif expected_type.is_int_type():
-            return mgr.Int(arg)
+            return mgr.Int(value)
         elif expected_type.is_real_type():
-            return mgr.Real(arg)
+            return mgr.Real(value)
         else:
             raise PysmtValueError(f"Unsupported value '{arg!s}' in infix operator")
 
-    def Implies(self, right: "FNode") -> "FNode":
+    def Implies(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Implies)
 
-    def Iff(self, right: "FNode") -> "FNode":
+    def Iff(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Iff)
 
-    def Equals(self, right: "FNode") -> "FNode":
+    def Equals(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Equals)
 
-    def NotEquals(self, right: "FNode") -> "FNode":
+    def NotEquals(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().NotEquals)
 
     @assert_infix_enabled
@@ -796,47 +806,47 @@ class FNode:
         else:
             raise PysmtModeError("Cannot infix ITE with implicit argument types.")
 
-    def And(self, right: "FNode") -> "FNode":
+    def And(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().And)
 
-    def Or(self, right: "FNode") -> "FNode":
+    def Or(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Or)
 
     # BV
-    def BVAnd(self, right: "FNode") -> "FNode":
+    def BVAnd(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVAnd)
 
-    def BVAdd(self, right: "FNode") -> "FNode":
+    def BVAdd(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVAdd)
 
-    def BVAShr(self, right: "FNode") -> "FNode":
+    def BVAShr(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVAShr)
 
-    def BVComp(self, right: "FNode") -> "FNode":
+    def BVComp(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVComp)
 
-    def BVConcat(self, right: "FNode") -> "FNode":
+    def BVConcat(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVConcat)
 
     def BVExtract(self, start: int, stop: int) -> "FNode":
         return _mgr().BVExtract(self, start, stop)
 
-    def BVLShl(self, right: "FNode") -> "FNode":
+    def BVLShl(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVLShl)
 
-    def BVLShr(self, right: "FNode") -> "FNode":
+    def BVLShr(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVLShr)
 
-    def BVMul(self, right: "FNode") -> "FNode":
+    def BVMul(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVMul)
 
-    def BVNand(self, right: "FNode") -> "FNode":
+    def BVNand(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVNand)
 
-    def BVNor(self, right: "FNode") -> "FNode":
+    def BVNor(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVNor)
 
-    def BVOr(self, right: "FNode") -> "FNode":
+    def BVOr(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVOr)
 
     def BVRepeat(self, count: int) -> "FNode":
@@ -848,55 +858,55 @@ class FNode:
     def BVRor(self, steps: int) -> "FNode":
         return _mgr().BVRor(self, steps)
 
-    def BVSDiv(self, right: "FNode") -> "FNode":
+    def BVSDiv(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSDiv)
 
     def BVSExt(self, increase: int) -> "FNode":
         return _mgr().BVSExt(self, increase)
 
-    def BVSGE(self, right: "FNode") -> "FNode":
+    def BVSGE(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSGE)
 
-    def BVSGT(self, right: "FNode") -> "FNode":
+    def BVSGT(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSGT)
 
-    def BVSLE(self, right: "FNode") -> "FNode":
+    def BVSLE(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSLE)
 
-    def BVSLT(self, right: "FNode") -> "FNode":
+    def BVSLT(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSLT)
 
-    def BVSub(self, right: "FNode") -> "FNode":
+    def BVSub(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSub)
 
-    def BVSMod(self, right: "FNode") -> "FNode":
+    def BVSMod(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSMod)
 
-    def BVSRem(self, right: "FNode") -> "FNode":
+    def BVSRem(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVSRem)
 
-    def BVUDiv(self, right: "FNode") -> "FNode":
+    def BVUDiv(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVUDiv)
 
-    def BVUGE(self, right: "FNode") -> "FNode":
+    def BVUGE(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVUGE)
 
-    def BVUGT(self, right: "FNode") -> "FNode":
+    def BVUGT(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVUGT)
 
-    def BVULE(self, right: "FNode") -> "FNode":
+    def BVULE(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVULE)
 
-    def BVULT(self, right: "FNode") -> "FNode":
+    def BVULT(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVULT)
 
-    def BVURem(self, right: "FNode") -> "FNode":
+    def BVURem(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVURem)
 
-    def BVXor(self, right: "FNode") -> "FNode":
+    def BVXor(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVXor)
 
-    def BVXnor(self, right: "FNode") -> "FNode":
+    def BVXnor(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().BVXnor)
 
     def BVZExt(self, increase: int) -> "FNode":
@@ -912,16 +922,16 @@ class FNode:
     #
     # Infix operators
     #
-    def __add__(self, right: "FNode") -> "FNode":
+    def __add__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Plus, _mgr().BVAdd)
 
-    def __radd__(self, right: "FNode") -> "FNode":
+    def __radd__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Plus, _mgr().BVAdd)
 
-    def __sub__(self, right: "FNode") -> "FNode":
+    def __sub__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Minus, _mgr().BVSub)
 
-    def __rsub__(self, left: Union["FNode", int]) -> "FNode":
+    def __rsub__(self, left: _InfixOperand) -> "FNode":
         # Swap operators to perform right-subtract
         # For BVs we might need to build the BV constant
         if self.get_type().is_bv_type():
@@ -933,46 +943,46 @@ class FNode:
         minus_self = -self
         return minus_self._apply_infix(left, _mgr().Plus)
 
-    def __mul__(self, right: "FNode") -> "FNode":
+    def __mul__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Times, _mgr().BVMul)
 
-    def __rmul__(self, right: "FNode") -> "FNode":
+    def __rmul__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Times, _mgr().BVMul)
 
-    def __div__(self, right: "FNode") -> "FNode":
+    def __div__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().Div, _mgr().BVUDiv)
 
-    def __truediv__(self, right: "FNode") -> "FNode":
+    def __truediv__(self, right: _InfixOperand) -> "FNode":
         return self.__div__(right)
 
-    def __gt__(self, right: "FNode") -> "FNode":
+    def __gt__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().GT, _mgr().BVUGT)
 
-    def __ge__(self, right: "FNode") -> "FNode":
+    def __ge__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().GE, _mgr().BVUGE)
 
-    def __lt__(self, right: "FNode") -> "FNode":
+    def __lt__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().LT, _mgr().BVULT)
 
-    def __le__(self, right: "FNode") -> "FNode":
+    def __le__(self, right: _InfixOperand) -> "FNode":
         return self._apply_infix(right, _mgr().LE, _mgr().BVULE)
 
-    def __and__(self, other: "FNode") -> "FNode":
+    def __and__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().And, _mgr().BVAnd)
 
-    def __rand__(self, other: "FNode") -> "FNode":
+    def __rand__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().And, _mgr().BVAnd)
 
-    def __or__(self, other: "FNode") -> "FNode":
+    def __or__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().Or, _mgr().BVOr)
 
-    def __ror__(self, other: "FNode") -> "FNode":
+    def __ror__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().Or, _mgr().BVOr)
 
-    def __xor__(self, other: "FNode") -> "FNode":
+    def __xor__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().Xor, _mgr().BVXor)
 
-    def __rxor__(self, other: "FNode") -> "FNode":
+    def __rxor__(self, other: _InfixOperand) -> "FNode":
         return self._apply_infix(other, _mgr().Xor, _mgr().BVXor)
 
     def __neg__(self) -> "FNode":

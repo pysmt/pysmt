@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from typing import Any, cast
+
 from pysmt.exceptions import (
     SolverNotConfiguredForUnsatCoresError,
     SolverReturnedUnknownResultError,
@@ -105,6 +107,7 @@ class TestUnsatCores(TestCase):
     def test_shortcut(self):
         x = Symbol("x")
         core = get_unsat_core([x, Not(x)])
+        assert core is not None
         self.assertEqual(len(core), 2)
         self.assertIn(x, core)
         self.assertIn(Not(x), core)
@@ -114,6 +117,7 @@ class TestUnsatCores(TestCase):
         flist = [Symbol("x"), Not(Symbol("x"))]
         gen_f = (x for x in flist)
         ucore = get_unsat_core(gen_f)
+        assert ucore is not None
         self.assertEqual(len(ucore), 2)
 
     @skipIfNoUnsatCoreSolverForLogic(QF_BOOL)
@@ -196,7 +200,8 @@ class TestUnsatCores(TestCase):
             r = s.solve()
             self.assertFalse(r)
             with self.assertRaises(SolverNotConfiguredForUnsatCoresError):
-                s.get_unsat_core()
+                # Solver does not declare get_unsat_core, MathSAT implements it
+                cast(Any, s).get_unsat_core()
 
     @skipIfNoUnsatCoreSolverForLogic(QF_BOOL)
     def test_assumptions(self):

@@ -275,7 +275,7 @@ class SmtLibIgnoreMixin(Solver, SmtLibSolver):
     def get_assertions(self):
         return None
 
-    def check_sat(self):
+    def check_sat(self, assumptions: Iterable[FNode] | None = None):
         return None
 
     def get_proof(self):

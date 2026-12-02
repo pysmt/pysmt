@@ -199,6 +199,7 @@ class TestBV(TestCase):
         self.assertTrue(res)
 
         model = get_model(g, logic=QF_BV)
+        assert model is not None
         self.assertTrue(model[x] == TRUE())
 
         gt_1 = mgr.BVUGT(zero, one)

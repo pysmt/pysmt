@@ -65,7 +65,7 @@ def _find_library_or_installed_yices(name: str) -> str | None:
 # yices_api only looks for libyices with ctypes.util.find_library at import time
 ctypes.util.find_library = _find_library_or_installed_yices
 try:
-    import yices_api  # type: ignore[import]
+    import yices_api
 # yices_api raises its own YicesAPIException when libyices is missing
 except Exception as ex:
     raise SolverAPINotFound from ex
@@ -74,10 +74,14 @@ finally:
 
 
 # Initialization
+_initialized = False
+
+
 def init():
-    if not getattr(init, "initialized", False):
+    global _initialized
+    if not _initialized:
         yices_api.yices_init()
-    init.initialized = True
+    _initialized = True
 
 
 def reset_yices():

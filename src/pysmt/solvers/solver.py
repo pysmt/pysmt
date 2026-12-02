@@ -19,7 +19,6 @@ from collections.abc import Iterable, Iterator
 from fractions import Fraction
 from typing import (
     Any,
-    Optional,
     cast,
 )
 
@@ -94,7 +93,7 @@ class Solver:
         """
         raise NotImplementedError
 
-    def get_model(self) -> Optional["Model"]:
+    def get_model(self) -> "Model":
         """Returns an instance of Model that survives the solver instance.
 
         Restrictions: Requires option generate_models to be set to
@@ -432,6 +431,10 @@ class UnsatCoreSolver(Solver):
     """A solver supporting unsat core extraction"""
 
     UNSAT_CORE_SUPPORT = True
+
+    # Provided by IncrementalTrackingSolver, which every unsat-core solver extends
+    last_result: Any
+    last_command: Any
 
     def _check_unsat_core_config(self):
         if self.options.unsat_cores_mode is None:

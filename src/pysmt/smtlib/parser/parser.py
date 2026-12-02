@@ -41,6 +41,9 @@ from pysmt.substituter import FunctionInterpretation
 from pysmt.typing import PartialType, PySMTType, _ArrayType, _TypeDecl
 from pysmt.utils import assert_not_none, interactive_char_iterator
 
+# parse_type returns a type parameter of define-sort as a 1-tuple with its name
+_ParsedType = PySMTType | PartialType | tuple[str]
+
 
 def open_(fname: str) -> TextIO:
     """Transparently handle .bz2 files."""
@@ -1145,7 +1148,7 @@ class SmtLibParser:
         command: str,
         type_params: list[str] | None = None,
         additional_token: str | None = None,
-    ) -> PySMTType | PartialType:
+    ) -> _ParsedType:
         """Parses a single type name from the tokens"""
         if additional_token is not None:
             var = additional_token
@@ -1153,7 +1156,8 @@ class SmtLibParser:
             var = tokens.consume(f"Unexpected end of stream in {command} command.")
         res: PartialType | PySMTType | None = None
         if type_params and var in type_params:
-            return (var,)  # type: ignore [return-value] # This is a type parameter, it is handled recursively  # TODO is PartialType also handled recursively?
+            # This is a type parameter, it is handled recursively
+            return (var,)
         elif var == "(":
             op = tokens.consume(f"Unexpected end of stream in {command} command.")
             if op == "Array":
@@ -1206,7 +1210,9 @@ class SmtLibParser:
                         params = []
                         for x in pparams:
                             if isinstance(x, tuple):
-                                params.append(args[type_params.index(x[0])])
+                                params.append(
+                                    args[assert_not_none(type_params).index(x[0])]
+                                )
                             else:
                                 params.append(x)
                         return self.env.type_manager.get_type_instance(
@@ -1615,12 +1621,12 @@ class SmtLibParser:
         rtype = self.parse_type(tokens, current, type_params=params)
         if isinstance(rtype, PartialType):
             rtype.name = name
-        elif isinstance(
-            rtype, tuple
-        ):  # TODO when does parse_type return a tuple? It should never
+        elif isinstance(rtype, tuple):
+            # The definition is a bare type parameter, e.g. (define-sort S (X) X)
+            index = params.index(rtype[0])
 
             def definition(*args):
-                return args[params.index(rtype[0])]
+                return args[index]
 
             rtype = PartialType(name, definition)
         self.consume_closing(tokens, current)
@@ -1763,11 +1769,11 @@ class SmtLibZ3Parser(SmtLibParser):
         self.interpreted["ubv_to_int"] = self._operator_adapter(mgr.BVToNatural)
 
     def _ext_rotate_left(self, x, y):
-        amount = self.env.simplifier.simplify(y).constant_value()
+        amount = self.env.simplifier.simplify(y).bv_unsigned_value()
         return self.env.formula_manager.BVRol(x, amount)
 
     def _ext_rotate_right(self, x, y):
-        amount = self.env.simplifier.simplify(y).constant_value()
+        amount = self.env.simplifier.simplify(y).bv_unsigned_value()
         return self.env.formula_manager.BVRor(x, amount)
 
 

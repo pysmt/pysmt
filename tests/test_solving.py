@@ -138,13 +138,13 @@ class TestBasic(TestCase):
         f = And(varA, Equals(varX, Real(8)))
 
         res = get_model(f, logic=QF_LRA)
-        self.assertIsNotNone(res, "Formula was expected to be SAT")
+        assert res is not None, "Formula was expected to be SAT"
         self.assertTrue(res.get_value(varA) == TRUE())
         self.assertTrue(res.get_value(varX) == Real(8))
 
         for solver in get_env().factory.all_solvers(logic=QF_LRA):
             res = get_model(f, solver_name=solver)
-            self.assertIsNotNone(res, "Formula was expected to be SAT")
+            assert res is not None, "Formula was expected to be SAT"
             self.assertTrue(res.get_value(varA) == TRUE())
             self.assertTrue(res.get_value(varX) == Real(8))
 
@@ -168,7 +168,7 @@ class TestBasic(TestCase):
 
         for solver in get_env().factory.all_solvers(logic=QF_LRA):
             res = get_implicant(f, solver_name=solver)
-            self.assertIsNotNone(res, "Formula was expected to be SAT")
+            assert res is not None, "Formula was expected to be SAT"
             self.assertValid(Implies(res, f), logic=QF_LRA)
 
     @skipIfNoSolverForLogic(QF_BOOL)
@@ -333,7 +333,9 @@ class TestBasic(TestCase):
 
     @skipIfSolverNotAvailable("z3")
     def test_tactics_z3(self):
-        from z3 import Tactic, Then  # type: ignore[import]
+        from z3 import Tactic, Then
+
+        from pysmt.solvers.z3 import Z3Solver
 
         my_tactic = lambda ctx: Then(
             Tactic("simplify", ctx),
@@ -350,10 +352,11 @@ class TestBasic(TestCase):
                 continue
             if logic.theory.bit_vectors:
                 continue
-            s = Solver(name="z3")
-            z3_f = s.converter.convert(f)
-            simp_z3_f = my_tactic(s.z3.ctx)(z3_f)
-            simp_f = s.converter.back(simp_z3_f.as_expr())
+            solver = Solver(name="z3")
+            assert isinstance(solver, Z3Solver)
+            z3_f = solver.converter.convert(f)
+            simp_z3_f = my_tactic(solver.z3.ctx)(z3_f)
+            simp_f = solver.converter.back(simp_z3_f.as_expr())
             v = is_valid(simp_f)
             s = is_sat(simp_f)
             self.assertEqual(v, validity, (f, simp_f))
@@ -382,8 +385,8 @@ class TestBasic(TestCase):
                     self.assertEqual(validity, v, f.serialize())
                     self.assertEqual(satisfiability, s, f.serialize())
                 except SolverReturnedUnknownResultError:
-                    s = Solver(logic=logic)
-                    print(s, logic, f.serialize())
+                    solver = Solver(logic=logic)
+                    print(solver, logic, f.serialize())
                     self.assertFalse(
                         logic.quantifier_free,
                         "Unkown result are accepted only on Quantified formulae",
@@ -397,6 +400,7 @@ class TestBasic(TestCase):
                         continue  # TODO: missing implementation for CVC5 Real Algebraic Values
                     f_i = get_implicant(f, logic=logic, solver_name=sname)
                     if satisfiability:
+                        assert f_i is not None
                         self.assertValid(Implies(f_i, f), logic=logic, msg=(f_i, f))
                     else:
                         self.assertIsNone(f_i)
@@ -532,7 +536,7 @@ class TestBasic(TestCase):
 
     @skipIfSolverNotAvailable("msat")
     def test_msat_converter_on_msat_error(self):
-        import mathsat  # type: ignore[import]
+        import mathsat
 
         from pysmt.solvers.msat import MathSAT5Solver, MSatConverter
 
@@ -558,18 +562,22 @@ class TestBasic(TestCase):
 
     @skipIfSolverNotAvailable("msat")
     def test_msat_preferred_variable(self):
+        from pysmt.solvers.msat import MathSAT5Solver
+
         a, b, c = [Symbol(x) for x in "abc"]
         na, nb, nc = [Not(Symbol(x)) for x in "abc"]
 
         f = And(Implies(a, And(b, c)), Implies(na, And(nb, nc)))
 
         s1 = Solver("msat")
+        assert isinstance(s1, MathSAT5Solver)
         s1.add_assertion(f)
         s1.set_preferred_var(a, True)
         self.assertTrue(s1.solve())
         self.assertTrue(s1.get_value(a).is_true())
 
         s2 = Solver("msat")
+        assert isinstance(s2, MathSAT5Solver)
         s2.add_assertion(f)
         s2.set_preferred_var(a, False)
         self.assertTrue(s2.solve())

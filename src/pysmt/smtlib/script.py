@@ -18,7 +18,7 @@
 
 import warnings
 from collections import defaultdict, namedtuple
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Container, Iterator
 from io import StringIO, TextIOWrapper
 from typing import Any, Optional, TextIO
 
@@ -274,7 +274,7 @@ class SmtLibScript:
     def count_command_occurrences(self, command_name: str) -> int:
         return sum(1 for cmd in self.commands if cmd.name == command_name)
 
-    def filter_by_command_name(self, command_name_set: list[str]) -> Iterator[Any]:
+    def filter_by_command_name(self, command_name_set: Container[str]) -> Iterator[Any]:
         return (cmd for cmd in self.commands if cmd.name in command_name_set)
 
     def get_strict_formula(

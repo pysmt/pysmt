@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from typing import Any, cast
+
 from pysmt.oracles import SizeOracle
 from pysmt.shortcuts import GT, And, Int, Not, Or, Symbol
 from pysmt.typing import INT
@@ -76,7 +78,7 @@ class TestSize(TestCase):
     def test_error(self):
         varA = Symbol("A")
         with self.assertRaises(NotImplementedError):
-            varA.size("non-existent")
+            varA.size(cast(Any, "non-existent"))
 
 
 if __name__ == "__main__":

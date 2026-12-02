@@ -39,7 +39,7 @@ if env_use_gmpy_val is not None:
 
 HAS_GMPY = False
 try:
-    from gmpy2 import mpq, mpz  # type: ignore[import]
+    from gmpy2 import mpq, mpz
 
     HAS_GMPY = True
 except ImportError as ex:
@@ -144,7 +144,7 @@ def to_python_integer(value):
 if USE_GMPY:
 
     def pysmt_fraction_from_rational(
-        value: float | int | pyFraction,
+        value: float | int | str | pyFraction,
     ) -> pyFraction:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
@@ -154,7 +154,7 @@ if USE_GMPY:
 else:
 
     def pysmt_fraction_from_rational(
-        value: float | int | pyFraction,
+        value: float | int | str | pyFraction,
     ) -> pyFraction:
         """Return a pysmt Fraction for the rational value."""
         if type(value) is FractionClass:
@@ -178,7 +178,7 @@ else:
 
 USE_Z3 = False
 try:
-    import z3.z3num  # type: ignore[import]
+    import z3.z3num
 
     USE_Z3 = True
 except ImportError:

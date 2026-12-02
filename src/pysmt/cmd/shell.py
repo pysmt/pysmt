@@ -19,8 +19,7 @@
 
 import argparse
 import sys
-from io import StringIO
-from typing import Any
+from typing import Any, TextIO
 from warnings import warn
 
 import pysmt.solvers
@@ -125,7 +124,7 @@ class PysmtShell:
         # Enable infix notation in Interactive mode
         get_env().enable_infix_notation = True
         try:
-            import IPython  # type: ignore
+            import IPython
 
             print(welcome_msg)
             IPython.embed()
@@ -134,12 +133,12 @@ class PysmtShell:
 
             code.interact(welcome_msg)
 
-    def _print(self, val: str, stream_out: StringIO):
+    def _print(self, val: str, stream_out: TextIO):
         stream_out.write(val)
         stream_out.write("\n")
         stream_out.flush()
 
-    def print_result(self, stream_out: StringIO, cmd: SmtLibCommand, result: Any):
+    def print_result(self, stream_out: TextIO, cmd: SmtLibCommand, result: Any):
         name, _ = cmd
         if name == ECHO:
             self._print(result, stream_out)
@@ -159,7 +158,7 @@ class PysmtShell:
                 self._print(f"  ({r[0]} {r[1]})", stream_out)
             self._print(")", stream_out)
 
-    def smtlib_solver(self, stream_in: StringIO, stream_out: StringIO):
+    def smtlib_solver(self, stream_in: TextIO, stream_out: TextIO):
         smt_parser = SmtLibParser()
         s_name = self.args.solver
         opt_name = self.args.optimizer

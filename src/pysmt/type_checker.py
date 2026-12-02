@@ -23,7 +23,7 @@ reasoning about the type of formulae.
    arguments of a given function.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from typing import Any, Optional, cast
 
 import pysmt
@@ -60,7 +60,7 @@ class SimpleTypeChecker(walkers.DagWalker):
     def walk_type_to_type(
         self,
         formula: FNode,
-        args: list[PySMTType],
+        args: Sequence[PySMTType | None],
         type_in: PySMTType,
         type_out: PySMTType,
     ) -> PySMTType | None:
@@ -468,7 +468,7 @@ def assert_same_type_args(args: Sequence[FNode]):
             )
 
 
-def assert_args_type_in(args: Iterable[FNode], allowed_types: set[PySMTType]):
+def assert_args_type_in(args: Iterable[FNode], allowed_types: Collection[PySMTType]):
     """Enforces that the type of the arguments is an allowed type"""
     for arg in args:
         t = arg.get_type()

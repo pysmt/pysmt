@@ -81,7 +81,7 @@ class SizeOracle(walkers.DagWalker):
             raise NotImplementedError
         self._walking_fun = self.measure_to_fun[measure]
 
-    def _get_key(self, formula, measure, **kwargs):
+    def _get_key(self, formula, measure=None, **kwargs):
         """Memoize using a tuple (measure, formula)."""
         return (measure, formula)
 

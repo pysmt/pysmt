@@ -97,7 +97,7 @@ class Annotations:
                         res.append(f)
         return set(res)
 
-    def __contains__(self, formula: FNode | str) -> bool:
+    def __contains__(self, formula: object) -> bool:
         """Checks if formula has at least one annotation"""
         return formula in self._annotations
 

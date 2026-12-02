@@ -29,6 +29,7 @@ from pysmt.exceptions import (
     PysmtValueError,
     UndefinedSymbolError,
 )
+from pysmt.fnode import FNode
 from pysmt.logics import get_closer_smtlib_logic
 from pysmt.parsing import parse as hr_parse
 from pysmt.rewritings import cnf_as_set
@@ -255,7 +256,7 @@ class TestRegressions(TestCase):
     def test_z3_model_iteration(self):
         x, y = Symbol("x"), Symbol("y")
         m = get_model(And(x, y), solver_name="z3")
-        self.assertIsNotNone(m)
+        assert m is not None
 
         for _, v in m:
             self.assertEqual(v, TRUE())
@@ -501,14 +502,17 @@ class TestRegressions(TestCase):
 
     @skipIfSolverNotAvailable("z3")
     def test_z3_nary_back(self):
-        from z3 import Tactic  # type: ignore[import]
+        from z3 import Tactic
 
         r = Symbol("r", REAL)
         s = Symbol("s", REAL)
         t = Symbol("t", REAL)
         f = Equals(Times(r, s, t), Real(0))
 
+        from pysmt.solvers.z3 import Z3Solver
+
         with Solver(name="z3") as solver:
+            assert isinstance(solver, Z3Solver)
             z3_f = solver.converter.convert(f)
             z3_f = Tactic("simplify", solver.z3.ctx)(z3_f).as_expr()
             fp = solver.converter.back(z3_f)
@@ -521,7 +525,10 @@ class TestRegressions(TestCase):
 
     @skipIfSolverNotAvailable("btor")
     def test_boolector_assumptions(self):
+        from pysmt.solvers.btor import BoolectorSolver
+
         with Solver(name="btor") as solver:
+            assert isinstance(solver, BoolectorSolver)
             x = Symbol("x")
             y = Symbol("y")
             solver.add_assertion(Or(x, y))
@@ -558,6 +565,7 @@ class TestRegressions(TestCase):
             parser.get_script(buffer_)
             self.assertFalse(True)
         except PysmtSyntaxError as ex:
+            assert ex.pos_info is not None
             self.assertEqual(ex.pos_info[0], 0)
             self.assertEqual(ex.pos_info[1], 19)
 
@@ -693,7 +701,9 @@ class TestRegressions(TestCase):
         f = And(LE(Int(0), x), LE(x, Int(5)))
         atom = LE(x, Int(2))  # a theory atom, not a Boolean symbol
 
-        result = []
+        from pysmt.solvers.msat import MathSAT5Solver
+
+        result: list[FNode] = []
 
         def callback(model, converter, res):
             res.append(And(converter.back(v) for v in model))
@@ -708,6 +718,7 @@ class TestRegressions(TestCase):
                 "preprocessor.simplification": "0",
             },
         ) as msat:
+            assert isinstance(msat, MathSAT5Solver)
             msat.add_assertion(f)
             # This call used to raise AssertionError on a theory atom.
             msat.all_sat([atom], lambda m: callback(m, msat.converter, result))

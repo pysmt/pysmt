@@ -17,7 +17,7 @@
 #
 import re
 from collections import namedtuple
-from typing import Optional
+from typing import Any, Optional
 
 import pysmt
 import pysmt.typing as types
@@ -28,6 +28,7 @@ from pysmt.exceptions import (
     PysmtSyntaxError,
     UndefinedSymbolError,
 )
+from pysmt.utils import assert_not_none
 
 
 def HRParser(env: Optional["pysmt.environment.Environment"] = None):
@@ -59,7 +60,7 @@ class Lexer:
         self.get_type = env.stc.get_type
 
         self.rules: list[Rule] = []
-        self.scanner = None
+        self.scanner: re.Pattern[str] | None = None
         self.eoi = EndOfInput()
 
     def compile(self):
@@ -72,7 +73,7 @@ class Lexer:
 
     def tokenize(self, data):
         """The token generator for the given string"""
-        for match in re.finditer(self.scanner, data):
+        for match in re.finditer(assert_not_none(self.scanner), data):
             for idx, capture in enumerate(match.groups()):
                 if capture is not None:
                     rule = self.rules[idx]
@@ -519,8 +520,9 @@ class PrattParser:
         self.get_type = env.stc.get_type
         self.lexer = LexerClass(env)
 
-        self.token = None
-        self.tokenizer = None
+        # Tokens are instances of several unrelated classes
+        self.token: Any = None
+        self.tokenizer: Any = None
 
     def expression(self, rbp=0):
         """Parses an expression"""

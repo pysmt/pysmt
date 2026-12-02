@@ -18,7 +18,7 @@
 import itertools
 import re
 from collections.abc import Iterator, Sequence
-from typing import TypeVar, cast
+from typing import TypeVar
 
 import pysmt
 from pysmt.exceptions import PysmtValueError
@@ -120,4 +120,4 @@ def smtlib_quote(name: str) -> str:
 # utility function to narrow a type from Optional[T] to [T] without having to assert it is not None
 def assert_not_none(value: T | None) -> T:
     assert value is not None, f"Value: '{value!s}' must not be None"
-    return cast(T, value)
+    return value

@@ -47,6 +47,7 @@ from pysmt.shortcuts import (
     is_sat,
     is_valid,
 )
+from pysmt.smtlib.solver import SmtLibSolver
 from pysmt.typing import BOOL, INT, REAL
 from tests import TestCase, main
 from tests.examples import get_example_formulae
@@ -175,6 +176,7 @@ class TestGenericWrapper(TestCase):
         li1, li2 = Symbol("li1", LI), Symbol("li2", LI)
         f = And(Equals(a, b), Equals(la1, la2), Equals(li1, li2))
         with Solver(name="z3.solver.sh", logic=QF_UFLIA) as s:
+            assert isinstance(s, SmtLibSolver)
             s.add_assertion(f)
             self.assertTrue(s.solve())
             # one declare-sort per declaration, not per instance

@@ -59,7 +59,7 @@ class Portfolio(IncrementalTrackingSolver):
 
     def __init__(
         self,
-        solvers_set: Iterable[str | tuple[str, dict[str, dict[str, Any]]]],
+        solvers_set: Iterable[str | tuple[str, dict[str, Any]]],
         environment: "pysmt.environment.Environment",
         logic: str | Logic,
         **options,

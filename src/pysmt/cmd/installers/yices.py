@@ -17,6 +17,7 @@ import platform
 import shutil
 
 from pysmt.cmd.installers.base import SolverInstaller, pip_install
+from pysmt.utils import assert_not_none
 
 
 class YicesInstaller(SolverInstaller):
@@ -61,7 +62,7 @@ class YicesInstaller(SolverInstaller):
         self.extract_path = os.path.join(self.base_dir, f"yices-{solver_version}")
 
     def compile(self):
-        libdir = os.path.join(self.extract_path, "lib")
+        libdir = os.path.join(assert_not_none(self.extract_path), "lib")
         if self.binary is None:
             prefix = os.path.join(self.base_dir, "yices_bin")
             SolverInstaller.clean_dir(prefix)

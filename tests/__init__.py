@@ -18,6 +18,7 @@
 import unittest
 from collections.abc import Callable
 from functools import wraps
+from typing import Any
 
 from pysmt.environment import get_env, reset_env
 from pysmt.fnode import FNode
@@ -45,9 +46,9 @@ class TestCase(unittest.TestCase):
     def assertValid(
         self,
         formula: FNode,
-        msg: str | tuple[FNode, FNode] | FNode | None = None,
-        solver_name: None = None,
-        logic: Logic | None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is VALID."""
         self.assertTrue(
@@ -60,9 +61,9 @@ class TestCase(unittest.TestCase):
     def assertSat(
         self,
         formula: FNode,
-        msg: None = None,
-        solver_name: None = None,
-        logic: None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is SAT."""
         self.assertTrue(
@@ -75,9 +76,9 @@ class TestCase(unittest.TestCase):
     def assertUnsat(
         self,
         formula: FNode,
-        msg: None = None,
-        solver_name: None = None,
-        logic: None = None,
+        msg: Any = None,
+        solver_name: str | None = None,
+        logic: Logic | str | None = None,
     ):
         """Assert that formula is UNSAT."""
         self.assertTrue(

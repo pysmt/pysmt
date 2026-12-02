@@ -79,6 +79,10 @@ format:
 typecheck:
     uv run mypy
 
+# Check that the type completeness of the public API (pyright --verifytypes) stays above the floor
+verifytypes:
+    uv run python ci/verifytypes.py
+
 # Run all pre-commit hooks against the whole repo
 precommit:
     uv run pre-commit run --all-files --show-diff-on-failure

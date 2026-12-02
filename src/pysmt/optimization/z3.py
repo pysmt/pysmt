@@ -44,8 +44,8 @@ from pysmt.solvers.z3 import Z3Model, Z3Solver
 from pysmt.typing import _BVType
 
 try:
-    import z3  # type: ignore[import]
-    from z3.z3 import OptimizeObjective  # type: ignore[import]
+    import z3
+    from z3.z3 import OptimizeObjective
 except ImportError as ex:
     raise SolverAPINotFound from ex
 

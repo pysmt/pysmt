@@ -68,15 +68,15 @@ class CNFizer(DagWalker):
         for clause in _cnf:
             if len(clause) == 0:
                 return CNFizer.FALSE_CNF
-            simp = []
+            simp: list[FNode] = []
             for lit in clause:
                 if lit.is_true():
                     # Prune clauses that are trivially TRUE
-                    simp = None
+                    simp = []
                     break
                 elif lit == tl:
                     # Prune clauses as ~tl -> l1 v ... v lk
-                    simp = None
+                    simp = []
                     break
                 elif lit == self.simplify(self.mgr.Not(tl)):
                     # Simplify tl -> l1 v ... v lk

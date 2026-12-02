@@ -94,7 +94,8 @@ class TestSimplify(TestCase):
 
         s = BddSimplifier()
         try:
-            s.validate_simplifications = True
+            # Any solver name enables the validation: BddSimplifier picks the solver
+            s.validate_simplifications = "z3"
         except ValueError:
             self.assertTrue(len(self.env.factory.all_solvers()) == 1)
         for f, _, _, logic in get_example_formulae():

@@ -195,6 +195,7 @@ class TestString(TestCase):
             self.assertTrue(res)
             s_value = solver.get_value(s)
             py_value = s_value.constant_value()
+            assert isinstance(py_value, str)
             self.assertEqual(py_value[0], "A")
             self.assertNotEqual(py_value[1], "B")
             self.assertEqual(len(py_value), 5)

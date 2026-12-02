@@ -30,7 +30,7 @@ from pysmt.fnode import FNode
 from pysmt.logics import BV, LIA, LRA, QF_LIRA, Logic
 from pysmt.optimization.goal import Goal, MaximizationGoal, MaxSMTGoal, MinimizationGoal
 from pysmt.solvers.solver import Model, Solver
-from pysmt.typing import INT, REAL, _BVType
+from pysmt.typing import INT, REAL, _BVType, is_bv_type
 
 
 class Optimizer(Solver):
@@ -127,7 +127,7 @@ class Optimizer(Solver):
             return INT
         elif otype.is_real_type():
             return REAL
-        elif otype.is_bv_type():
+        elif is_bv_type(otype):
             return self.environment.type_manager.BVType(otype.width)
         else:
             raise PysmtValueError(f"Invalid optimization function type: {otype}")

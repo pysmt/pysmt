@@ -193,6 +193,7 @@ class MathSATOptions(SolverOptions):
 
 class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolver):
     __lib_name__ = "mathsat"
+    converter: "MSatConverter"
 
     # NOTE on nonlinear arithmetic (QF_NRA/QF_NIA, and OptiMathSAT, which
     # inherits this LOGICS set).
@@ -431,10 +432,8 @@ class MathSAT5Solver(IncrementalTrackingSolver, UnsatCoreSolver, SmtLibBasicSolv
     def print_model(self, name_filter=None):
         if name_filter is not None:
             raise NotImplementedError
-        for v in self.converter.symbol_to_decl:
-            var = self.mgr.Symbol(v)
-            assert var is not None
-            print("%s = %s", (v, self.get_value(var)))
+        for var in self.converter.symbol_to_decl:
+            print("%s = %s", (var, self.get_value(var)))
 
     def get_value(self, item: FNode) -> FNode:
         self._assert_no_function_type(item)
@@ -653,11 +652,13 @@ class MSatConverter(Converter, DagWalker):
     def _sig_bv_sext(self, term, args):
         _, amount = self._msat_lib.msat_term_is_bv_sext(self.msat_env(), term)
         t = self.env.stc.get_type(args[0])
+        assert types.is_bv_type(t)
         return self.tm.FunctionType(self.tm.BVType(amount + t.width), [t])
 
     def _sig_bv_zext(self, term, args):
         _, amount = self._msat_lib.msat_term_is_bv_zext(self.msat_env(), term)
         t = self.env.stc.get_type(args[0])
+        assert types.is_bv_type(t)
         return self.tm.FunctionType(self.tm.BVType(amount + t.width), [t])
 
     def _sig_bv_extract(self, term, args):
@@ -668,10 +669,12 @@ class MSatConverter(Converter, DagWalker):
     def _sig_bv_concat(self, term, args):
         t1 = self.env.stc.get_type(args[0])
         t2 = self.env.stc.get_type(args[1])
+        assert types.is_bv_type(t1) and types.is_bv_type(t2)
         return self.tm.FunctionType(self.tm.BVType(t1.width + t2.width), [t1, t2])
 
     def _sig_array_read(self, term, args):
         t1 = self.env.stc.get_type(args[0])
+        assert types.is_array_type(t1)
         t = t1.elem_type
         return self.tm.FunctionType(t, [t1, t1.index_type])
 

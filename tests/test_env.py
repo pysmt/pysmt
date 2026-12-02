@@ -16,6 +16,7 @@
 #   limitations under the License.
 #
 from io import StringIO
+from typing import Any
 
 import pysmt.factory
 from pysmt import logics
@@ -77,21 +78,22 @@ class TestEnvironment(TestCase):
         self.assertIsNotNone(env.serializer)
         self.assertIsNotNone(env.stc)
 
-        # Cannot modify these elements
+        # Cannot modify these elements (Any, since the assignments are type errors)
+        env_: Any = env
         with self.assertRaises(AttributeError):
-            env.formula_manager = None
+            env_.formula_manager = None
 
         with self.assertRaises(AttributeError):
-            env.substituter = None
+            env_.substituter = None
 
         with self.assertRaises(AttributeError):
-            env.simplifier = None
+            env_.simplifier = None
 
         with self.assertRaises(AttributeError):
-            env.serializer = None
+            env_.serializer = None
 
         with self.assertRaises(AttributeError):
-            env.stc = None
+            env_.stc = None
 
     @staticmethod
     def _local_env_formula():

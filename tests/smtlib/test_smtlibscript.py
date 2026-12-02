@@ -16,6 +16,7 @@
 #   limitations under the License.
 #
 from io import StringIO
+from typing import Any, cast
 
 import pysmt.smtlib.commands as smtcmd
 from pysmt.environment import get_env
@@ -265,8 +266,8 @@ class TestSmtLibScript(TestCase):
 
         solver = SmtLibIgnore(get_env(), AUTO)
         self.assertTrue(solver.set_logic(None))
-        self.assertIsNone(solver.declare_fun(None))
-        self.assertIsNone(solver.declare_const(None))
+        self.assertIsNone(solver.declare_fun(cast(Any, None)))
+        self.assertIsNone(solver.declare_const(cast(Any, None)))
         self.assertIsNone(solver.define_fun(None, None, None, None))
         self.assertIsNone(solver.declare_sort(None, None))
         self.assertIsNone(solver.define_sort(None, None, None))

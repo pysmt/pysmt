@@ -15,6 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from typing import Any
+
 from pysmt.environment import Environment
 from pysmt.exceptions import UnsupportedOperatorError
 from pysmt.operators import all_types, new_node_type
@@ -42,8 +44,11 @@ class TestExtendSuper(TestCase):
             yield formula.arg(1)
             self.stream.write(")")
 
-        SimpleTypeChecker.walk_xor = SimpleTypeChecker.walk_bool_to_bool
-        HRPrinter.walk_xor = hrprinter_walk_xor
+        # Any, since the classes get a walk_xor method at runtime
+        type_checker_cls: Any = SimpleTypeChecker
+        printer_cls: Any = HRPrinter
+        type_checker_cls.walk_xor = SimpleTypeChecker.walk_bool_to_bool
+        printer_cls.walk_xor = hrprinter_walk_xor
 
         # Reset the env to recreate the TypeChecker and HRPrinter
         reset_env()
@@ -64,8 +69,8 @@ class TestExtendSuper(TestCase):
             f1.simplify()
 
         # Clean-up
-        del SimpleTypeChecker.walk_xor
-        del HRPrinter.walk_xor
+        del type_checker_cls.walk_xor
+        del printer_cls.walk_xor
 
         class MySimpleTypeChecker(SimpleTypeChecker):
             walk_xor = SimpleTypeChecker.walk_bool_to_bool

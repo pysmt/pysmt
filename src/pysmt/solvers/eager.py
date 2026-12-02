@@ -15,7 +15,7 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 
 from pysmt.environment import Environment, get_env
 from pysmt.exceptions import PysmtTypeError
@@ -33,7 +33,9 @@ class EagerModel(Model):
     """
 
     def __init__(
-        self, assignment: dict[FNode, FNode], environment: Environment | None = None
+        self,
+        assignment: Mapping[FNode, FNode] | Iterable[tuple[FNode, FNode]],
+        environment: Environment | None = None,
     ):
         if environment is None:
             environment = get_env()

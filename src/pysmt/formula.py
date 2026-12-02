@@ -29,7 +29,7 @@ its definition.
 
 import fractions
 import warnings
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Collection, Iterable, Sequence
 from collections.abc import Iterable as CollectionsIterable
 from typing import (
     Any,
@@ -140,7 +140,7 @@ class FormulaManager:
         except KeyError:
             raise UndefinedSymbolError(name) from None
 
-    def get_all_symbols(self) -> Iterable[FNode]:
+    def get_all_symbols(self) -> Collection[FNode]:
         return self.symbols.values()
 
     def get_or_create_symbol(self, name: str, typename: PySMTType) -> FNode:
@@ -678,9 +678,8 @@ class FormulaManager:
             raise PysmtValueError("Need to specify a width for the constant")
 
         if is_pysmt_integer(value):
-            _value = cast(
-                int, value
-            )  # TODO: this is incorrect, we should define a custom "Integer" type including mpz. Try with IntegerClass from constants
+            # TODO: this is incorrect, we should define a custom "Integer" type including mpz. Try with IntegerClass from constants
+            _value = value
         elif is_python_integer(value):
             assert isinstance(value, int), "Non-accepted typing"
             _value = pysmt_integer_from_integer(value)
@@ -964,11 +963,12 @@ class FormulaManager:
             node_type=op.BV_SREM, args=(left, right), payload=(left.bv_width(),)
         )
 
-    def BVAShr(self, left: FNode, right: FNode) -> FNode:
+    def BVAShr(self, left: FNode, right: FNode | int) -> FNode:
         """Returns the RIGHT arithmetic rotation of the left BV by the number
         of steps specified by the right BV."""
         if is_python_integer(right):
             right = self.BV(cast(int, right), left.bv_width())
+        assert isinstance(right, FNode), "Wrong typing"
         return self.create_node(
             node_type=op.BV_ASHR, args=(left, right), payload=(left.bv_width(),)
         )

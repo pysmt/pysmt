@@ -15,8 +15,8 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
-
 from io import StringIO
+from typing import Any, cast
 
 import pysmt.smtlib.commands as smtcmd
 from pysmt.exceptions import PysmtTypeError, PysmtValueError
@@ -42,6 +42,7 @@ from pysmt.typing import (
     FunctionType,
     PartialType,
     Type,
+    _TypeDecl,
 )
 from tests import TestCase, main
 
@@ -94,7 +95,7 @@ class TestSorts(TestCase):
     def test_fake_arrays(self):
         FakeArrayType = Type("FakeArray", 2)
         with self.assertRaises(PysmtValueError):
-            FreshSymbol(FakeArrayType)
+            FreshSymbol(cast(Any, FakeArrayType))
         FakeArrayII = self.env.type_manager.get_type_instance(FakeArrayType, INT, INT)
         self.assertEqual(str(FakeArrayII), "FakeArray{Int, Int}")
         self.assertEqual(FakeArrayII.as_smtlib(False), "(FakeArray Int Int)")
@@ -124,7 +125,7 @@ class TestSorts(TestCase):
 
         # Cannot instantiate a PartialType directly:
         with self.assertRaises(PysmtValueError):
-            FreshSymbol(SET)
+            FreshSymbol(cast(Any, SET))
 
         # (declare-sort A 0)
         # Uninterpreted sort
@@ -144,6 +145,7 @@ class TestSorts(TestCase):
             Type("A", 1)
 
         C = Type("C", 1)
+        assert isinstance(C, _TypeDecl)
         CA = self.env.type_manager.get_type_instance(C, A)
         CB = self.env.type_manager.get_type_instance(C, B)
         c5 = FreshSymbol(CA)
@@ -172,9 +174,9 @@ class TestSorts(TestCase):
         f = FreshSymbol(fty)
         g = Function(f, (x,))
         self.assertIsNotNone(g)
-        self.assertNotIn(g, mgr2)
+        self.assertFalse(g in mgr2)
         g2 = mgr2.normalize(g)
-        self.assertIn(g2, mgr2)
+        self.assertTrue(g2 in mgr2)
         # Since the types are from two different environments, they
         # should be different.
         x2 = g2.arg(0)
@@ -191,17 +193,19 @@ class TestSorts(TestCase):
         self.assertFalse(h.array_value_index_type() is h2.array_value_index_type())
 
     def test_check_types_in_constructors(self):
+        # BV is a constructor of constants, not a type
+        not_a_type: Any = BV
         with self.assertRaises(PysmtValueError):
-            ArrayType(INT, BV)
+            ArrayType(INT, not_a_type)
 
         with self.assertRaises(PysmtValueError):
-            ArrayType(BV, INT)
+            ArrayType(not_a_type, INT)
 
         with self.assertRaises(PysmtValueError):
-            FunctionType(BV, (REAL,))
+            FunctionType(not_a_type, (REAL,))
 
         with self.assertRaises(PysmtValueError):
-            FunctionType(REAL, (BV,))
+            FunctionType(REAL, (not_a_type,))
 
     def test_invalid_sort_names(self):
         for name in ["a|b", "a\\b", "a\x00b"]:

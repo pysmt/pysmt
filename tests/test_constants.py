@@ -44,12 +44,12 @@ class TestConstants(TestCase):
 
         self.assertTrue(is_python_integer(2))
         if HAS_GMPY:
-            from gmpy2 import mpz  # type: ignore[import]
+            from gmpy2 import mpz
 
             self.assertTrue(is_python_integer(mpz(1)))
 
         if HAS_GMPY:
-            from gmpy2 import mpq, mpz  # type: ignore[import]
+            from gmpy2 import mpq, mpz
 
             self.assertTrue(is_python_rational(mpz(1)))
             self.assertTrue(is_python_rational(mpq(1)))
