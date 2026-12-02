@@ -55,7 +55,7 @@ target-version = "py310"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF", "PGH003", "TID251"]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "PIE", "PERF", "SIM", "RUF", "TC", "PGH003", "TID251"]
 ignore = [
     "E501",  # line-too-long: handled by the formatter; the rest are unsplittable
     "F403",  # star imports are deliberate in tests and examples
@@ -67,11 +67,17 @@ ignore = [
     "SIM108",  # if-else-block-instead-of-if-exp: the if/else blocks read fine, and several are module-level setup switches
 ]
 
+[tool.ruff.lint.isort]
+# Annotations are not evaluated at runtime, so imports needed only by them go under TYPE_CHECKING
+required-imports = ["from __future__ import annotations"]
+
 [tool.ruff.lint.per-file-ignores]
 # The snippet shows infix notation with the constant on the left (literalinclude, so no noqa).
 "docs/code_snippets/hello_world_infix.py" = ["SIM300"]
-# Tutorials introduce each import next to the code that first uses it.
-"examples/*" = ["E402"]
+# The documentation snippets and the tutorials do not need postponed annotations (I002).
+"docs/*" = ["I002"]
+# Tutorials introduce each import next to the code that first uses it (E402).
+"examples/*" = ["E402", "I002"]
 # O is the LTL "once" operator.
 "examples/ltl.py" = ["E743"]
 # Deprecation warnings are enabled before the remaining pysmt modules are imported.
