@@ -37,8 +37,17 @@ if TYPE_CHECKING:
     # Qualified, since Solver is the shortcut from pysmt.shortcuts here
     import pysmt.solvers.solver
 
-# assert done to use variables for handier export
-assert INT or REAL or BOOL or BVType or BV32  # type: ignore[truthy-function]
+# The types are re-exported, so that the interactive shell (IPython.embed) sees them
+__all__ = [
+    "BOOL",
+    "BV32",
+    "INT",
+    "REAL",
+    "BVType",
+    "PysmtShell",
+    "main",
+    "main_interactive",
+]
 
 welcome_msg = """Welcome to pySMT!!!
 

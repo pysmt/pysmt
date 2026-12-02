@@ -31,9 +31,14 @@ from warnings import warn
 import pysmt.smtlib.commands as smtcmd
 from pysmt.constants import Fraction
 from pysmt.environment import Environment, get_env
-from pysmt.exceptions import PysmtSyntaxError, PysmtTypeError, UnknownSmtLibCommandError
+from pysmt.exceptions import (
+    PysmtSyntaxError,
+    PysmtTypeError,
+    UndefinedLogicError,
+    UnknownSmtLibCommandError,
+)
 from pysmt.fnode import FNode
-from pysmt.logics import Logic, UndefinedLogicError, get_logic_by_name
+from pysmt.logics import Logic, get_logic_by_name
 from pysmt.smtlib.annotations import Annotations
 from pysmt.smtlib.script import SmtLibCommand, SmtLibScript
 from pysmt.substituter import FunctionInterpretation

@@ -40,5 +40,4 @@ from pysmt.walkers.generic import handles
 from pysmt.walkers.identitydag import IdentityDagWalker
 from pysmt.walkers.tree import TreeWalker
 
-# assert is used to remove the unused-import warning
-assert DagWalker and TreeWalker and IdentityDagWalker and handles  # type: ignore[truthy-function]
+__all__ = ["DagWalker", "IdentityDagWalker", "TreeWalker", "handles"]

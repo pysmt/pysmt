@@ -32,6 +32,7 @@ environment is used (this is the default behavior of
 from __future__ import annotations
 
 import warnings
+from fractions import Fraction
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -40,16 +41,15 @@ from typing import (
 if TYPE_CHECKING:
     import os
     from collections.abc import Iterable, Sequence
-    from fractions import Fraction
 
     import pysmt.optimization.optimizer
     from pysmt.environment import Environment
-    from pysmt.fnode import FNode
-    from pysmt.logics import Logic
     from pysmt.solvers.solver import Model
-    from pysmt.substituter import FunctionInterpretation
 
 import pysmt
+from pysmt.fnode import FNode
+from pysmt.logics import Logic
+from pysmt.substituter import FunctionInterpretation
 from pysmt.typing import PySMTType
 
 warnings.filterwarnings("default", module="pysmt")
@@ -64,8 +64,138 @@ import pysmt.typing as types
 # Import types from shortcuts
 from pysmt.typing import BOOL, INT, REAL, ArrayType, BVType, FunctionType, Type
 
-# These are to avoid "unused" linting error on exported classes
-assert INT or BOOL or REAL or BVType or FunctionType or ArrayType or Type  # type: ignore[truthy-function]
+# The functions defined below and the names re-exported for convenience
+__all__ = [
+    "BOOL",
+    "BV",
+    "BVSGE",
+    "BVSGT",
+    "BVSLE",
+    "BVSLT",
+    "BVUGE",
+    "BVUGT",
+    "BVULE",
+    "BVULT",
+    "FALSE",
+    "GE",
+    "GT",
+    "INT",
+    "LE",
+    "LT",
+    "REAL",
+    "SBV",
+    "TRUE",
+    "Abs",
+    "AllDifferent",
+    "And",
+    "Array",
+    "ArrayType",
+    "AtMostOne",
+    "BVAShr",
+    "BVAdd",
+    "BVAnd",
+    "BVComp",
+    "BVConcat",
+    "BVExtract",
+    "BVLShl",
+    "BVLShr",
+    "BVMul",
+    "BVNeg",
+    "BVNot",
+    "BVOne",
+    "BVOr",
+    "BVRol",
+    "BVRor",
+    "BVSDiv",
+    "BVSExt",
+    "BVSRem",
+    "BVSub",
+    "BVToNatural",
+    "BVType",
+    "BVUDiv",
+    "BVURem",
+    "BVXor",
+    "BVZExt",
+    "BVZero",
+    "Bool",
+    "Div",
+    "Equals",
+    "EqualsOrIff",
+    "ExactlyOne",
+    "Exists",
+    "FNode",
+    "ForAll",
+    "Fraction",
+    "FreshSymbol",
+    "Function",
+    "FunctionInterpretation",
+    "FunctionType",
+    "Iff",
+    "Implies",
+    "Int",
+    "IntToStr",
+    "Interpolator",
+    "IsInt",
+    "Ite",
+    "Logic",
+    "Max",
+    "Min",
+    "Minus",
+    "Not",
+    "NotEquals",
+    "Optimizer",
+    "Or",
+    "Plus",
+    "Portfolio",
+    "Pow",
+    "PySMTType",
+    "QuantifierEliminator",
+    "Real",
+    "Select",
+    "Solver",
+    "Store",
+    "StrCharAt",
+    "StrConcat",
+    "StrContains",
+    "StrIndexOf",
+    "StrLength",
+    "StrPrefixOf",
+    "StrReplace",
+    "StrSubstr",
+    "StrSuffixOf",
+    "StrToInt",
+    "String",
+    "Symbol",
+    "Times",
+    "ToInt",
+    "ToReal",
+    "Type",
+    "UnsatCoreSolver",
+    "Xor",
+    "binary_interpolant",
+    "get_atoms",
+    "get_env",
+    "get_formula_size",
+    "get_free_variables",
+    "get_implicant",
+    "get_model",
+    "get_type",
+    "get_unsat_core",
+    "is_sat",
+    "is_unsat",
+    "is_valid",
+    "qelim",
+    "read_configuration",
+    "read_smtlib",
+    "reset_env",
+    "sequence_interpolant",
+    "serialize",
+    "simplify",
+    "substitute",
+    "to_smtlib",
+    "write_configuration",
+    "write_smtlib",
+]
 
 
 def get_env() -> Environment:

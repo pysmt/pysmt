@@ -21,6 +21,19 @@ import os
 
 from pysmt.exceptions import PysmtImportError
 
+# Defined in pysmt.smtlib.parser.parser, or in its Cython build (see below)
+__all__ = [
+    "SmtLib20Parser",
+    "SmtLibExecutionCache",
+    "SmtLibParser",
+    "SmtLibZ3Parser",
+    "Tokenizer",
+    "get_formula",
+    "get_formula_fname",
+    "get_formula_strict",
+    "open_",
+]
+
 #
 # Try to import the Cython version of the parser.
 # Fall-back on the pure-python version if:

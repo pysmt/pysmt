@@ -31,9 +31,7 @@ from pysmt.exceptions import (
     SolverReturnedUnknownResultError,
     SolverStatusError,
 )
-
-# Re-exported: the solver modules import SolverOptions from here
-from pysmt.solvers.options import SolverOptions  # noqa: TC001
+from pysmt.solvers.options import SolverOptions
 from pysmt.typing import BOOL
 
 if TYPE_CHECKING:
@@ -44,6 +42,17 @@ if TYPE_CHECKING:
     from pysmt.fnode import FNode
     from pysmt.formula import FormulaManager
     from pysmt.logics import Logic
+
+
+# SolverOptions is re-exported: the solver modules import it from here
+__all__ = [
+    "Converter",
+    "IncrementalTrackingSolver",
+    "Model",
+    "Solver",
+    "SolverOptions",
+    "UnsatCoreSolver",
+]
 
 
 class Solver:
