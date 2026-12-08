@@ -3,7 +3,8 @@ set -e
 
 LC_COLLATE=C # Enforce known sort order
 
-committers=$(git shortlog -se HEAD | cut -f2,3 | sort)
+# GitHub App bots (e.g. pysmt-releaser[bot]) cannot sign the CLA
+committers=$(git shortlog -se HEAD | cut -f2,3 | grep -v '\[bot\] <' | sort)
 
 # Sort contributors (different systems have slightly different soting logics)
 cat CONTRIBUTORS | sort > SCONTRIBUTORS
