@@ -28,6 +28,7 @@ from pysmt.shortcuts import (
     TRUE,
     And,
     Equals,
+    Exists,
     ForAll,
     FreshSymbol,
     Function,
@@ -194,6 +195,24 @@ class TestWalkers(TestCase):
         subs = {x: TRUE()}
         f_subs = substitute(f, subs).simplify()
         self.assertEqual(f_subs, f)
+
+    def test_substitution_avoids_capture(self):
+        x, y, z = Symbol("xc", INT), Symbol("yc", INT), Symbol("zc", INT)
+        for quantifier in (ForAll, Exists):
+            for substituter in (MGSubstituter, MSSubstituter):
+                f = quantifier([x, z], And(Equals(x, y), LT(z, y)))
+                res = substituter(self.env).substitute(f, {y: x})
+                # x is free in the result: only the bound x is renamed
+                self.assertEqual(res.node_type(), f.node_type())
+                self.assertEqual(res.get_free_variables(), {x})
+                new_x = next(v for v in res.quantifier_vars() if v != z)
+                self.assertNotEqual(new_x, x)
+                self.assertEqual(res.arg(0), And(Equals(new_x, x), LT(z, x)))
+
+                # No renaming if the inserted term does not end up in the body
+                self.assertEqual(substituter(self.env).substitute(f, {z: x}), f)
+                g = quantifier([x], LT(x, Int(3)))
+                self.assertEqual(substituter(self.env).substitute(g, {y: x}), g)
 
     def test_substitution_complex(self):
         x, y = Symbol("x", REAL), Symbol("y", REAL)

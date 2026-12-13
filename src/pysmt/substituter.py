@@ -169,26 +169,65 @@ class Substituter(pysmt.walkers.IdentityDagWalker):
                 if all(m not in formula.quantifier_vars() for m in get_free_vars(k))
             }
 
-            # 2. We apply the substitution on the quantifier body with
+            # 2. We rename the bound variables that would capture a free
+            #    variable of the terms being inserted
+            renaming = self._get_renaming(formula, new_subs)
+            if renaming and formula not in substitutions:
+                mk_quantifier = (
+                    self.mgr.ForAll if formula.is_forall() else self.mgr.Exists
+                )
+                renamed = mk_quantifier(
+                    [renaming.get(v, v) for v in formula.quantifier_vars()],
+                    self.__class__(self.env).substitute(formula.arg(0), subs=renaming),
+                )
+            else:
+                renamed = formula
+
+            # 3. We apply the substitution on the quantifier body with
             #    the new 'reduced' map
             sub = self.__class__(self.env)
             res_formula = sub.substitute(
-                formula.arg(0),
+                renamed.arg(0),
                 subs=new_subs,
                 interpretations=kwargs.get("interpretations"),
             )
 
-            # 3. We invoke the relevant function (walk_exists or
+            # 4. We invoke the relevant function (walk_exists or
             #    walk_forall) to compute the substitution
-            res = self.__class__.super(self, formula, args=[res_formula], **kwargs)
+            res = self.__class__.super(self, renamed, args=[res_formula], **kwargs)
 
-            # 4. We memoize the result
+            # 5. We memoize the result
             key = self._get_key(formula, **kwargs)
             self.memoization[key] = res
         else:
             pysmt.walkers.IdentityDagWalker._push_with_children_to_stack(
                 self, formula, **kwargs
             )
+
+    def _get_renaming(
+        self, formula: FNode, substitutions: dict[FNode, FNode]
+    ) -> dict[FNode, FNode]:
+        """Maps the bound variables of formula to fresh symbols, if needed.
+
+        A bound variable is renamed if it occurs free in a term that
+        the substitutions can insert in the body of the quantifier.
+        """
+        get_free_vars = self.env.fvo.get_free_variables
+        reachable = set(get_free_vars(formula.arg(0)))
+        inserted: set[FNode] = set()
+        pending = {
+            k: (get_free_vars(k), get_free_vars(v)) for k, v in substitutions.items()
+        }
+        # A replacement can enable other ones (in MSSubstituter)
+        while applicable := [k for k, (fv, _) in pending.items() if fv <= reachable]:
+            for k in applicable:
+                inserted |= pending.pop(k)[1]
+            reachable |= inserted
+        return {
+            v: self.mgr.FreshSymbol(v.symbol_type())
+            for v in formula.quantifier_vars()
+            if v in inserted
+        }
 
     def substitute(
         self,
