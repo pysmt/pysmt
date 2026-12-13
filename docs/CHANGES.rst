@@ -217,6 +217,10 @@ The following changes affect users upgrading from 0.10:
   with ``x`` in ``Exists x. x != y`` used to give ``Exists x. x != x``
   (#774).
 
+* ``get_logic()`` and ``get_logic_by_name()`` now find the logics ``BV``,
+  ``UF``, ``UFBV`` and ``QF_LIRA``, which were missing from
+  ``pysmt.logics.LOGICS`` (#811).
+
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
 

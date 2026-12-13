@@ -738,7 +738,9 @@ SMTLIB2_LOGICS = frozenset(
     ]
 )
 
-LOGICS = SMTLIB2_LOGICS | frozenset([QF_BOOL, BOOL, QF_AUFBVLIRA, QF_NIRA])
+LOGICS = SMTLIB2_LOGICS | frozenset(
+    [QF_BOOL, BOOL, QF_AUFBVLIRA, QF_NIRA, QF_LIRA, BV, UF, UFBV]
+)
 
 QF_LOGICS = frozenset(_l for _l in LOGICS if _l.quantifier_free)
 
