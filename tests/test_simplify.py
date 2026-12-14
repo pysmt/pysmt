@@ -27,6 +27,7 @@ from pysmt.shortcuts import (
     TRUE,
     And,
     Array,
+    Div,
     Equals,
     Iff,
     Int,
@@ -236,6 +237,22 @@ class TestSimplify(TestCase):
         x, y, z = (Symbol(name, REAL) for name in "xyz")
         f = Equals(Times(x, z, y), Times(z, y, x))
         self.assertEqual(f.simplify(), TRUE())
+
+    def test_int_div(self):
+        big = 2**60 + 3
+        for left, right, expected in [
+            (7, 2, 3),
+            (-7, 2, -4),
+            (7, -2, -3),
+            (-7, -2, 4),
+            (big, 2, 2**59 + 1),
+            (-big, 2, -(2**59) - 2),
+            (big, -2, -(2**59) - 1),
+            (-big, -2, 2**59 + 2),
+            (2**1100, 2, 2**1099),
+        ]:
+            f = Div(Int(left), Int(right))
+            self.assertEqual(f.simplify(), Int(expected))
 
 
 if __name__ == "__main__":

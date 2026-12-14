@@ -17,7 +17,6 @@
 #
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING, Any, cast
 
 import pysmt
@@ -1083,12 +1082,12 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
             else:
                 assert sl.is_int_constant()
                 # smtlib2 semantics of integer division:
-                # r > 0 : l / r == floor(float(l) / r)
-                # r < 0 : l / r == ceil(float(l) / r)
+                # r > 0 : l / r == floor(l / r)
+                # r < 0 : l / r == ceil(l / r) == -floor(l / -r)
+                # Computed on integers, floats are not exact above 2**53
                 if r > 0:
-                    return self.manager.Int(math.floor(float(l) / r))
-                if r < 0:
-                    return self.manager.Int(math.ceil(float(l) / r))
+                    return self.manager.Int(l // r)
+                return self.manager.Int(-(l // -r))
 
         if sl.is_constant() and sl.is_zero():
             return sl
