@@ -77,11 +77,9 @@ class CNFizer(DagWalker):
             for lit in clause:
                 if lit.is_true():
                     # Prune clauses that are trivially TRUE
-                    simp = []
                     break
                 elif lit == tl:
                     # Prune clauses as ~tl -> l1 v ... v lk
-                    simp = []
                     break
                 elif lit == self.simplify(self.mgr.Not(tl)):
                     # Simplify tl -> l1 v ... v lk
@@ -90,7 +88,10 @@ class CNFizer(DagWalker):
                 elif not lit.is_false():
                     # Prune FALSE literals
                     simp.append(lit)
-            if simp:
+            else:
+                if len(simp) == 0:
+                    # All the literals are FALSE
+                    return CNFizer.FALSE_CNF
                 res.append(frozenset(simp))
         return frozenset(res)
 
