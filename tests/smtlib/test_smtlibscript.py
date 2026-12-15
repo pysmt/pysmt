@@ -33,7 +33,7 @@ from pysmt.smtlib.script import (
     smtlibscript_from_formula,
 )
 from pysmt.solvers.options import SolverOptions
-from pysmt.solvers.smtlib import SmtLibIgnoreMixin
+from pysmt.solvers.smtlib import SmtLibIgnoreMixin, SmtLibSolver
 from pysmt.typing import INT, REAL
 from tests import TestCase, main, skipIfNoSolverForLogic
 
@@ -241,7 +241,7 @@ class TestSmtLibScript(TestCase):
 
         for name in get_env().factory.all_solvers(logic=QF_LIA):
             with Solver(name=name) as solver:
-                log = script.evaluate(solver)
+                log = script.evaluate(cast("SmtLibSolver", solver))
                 self.assertEqual(log[-1], (smtcmd.GET_VALUE, {x: Int(1)}))
 
     def test_evaluate_command(self):
