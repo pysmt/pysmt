@@ -206,6 +206,10 @@ The following changes affect users upgrading from 0.10:
   of a clause are ``FALSE``. The clause used to be dropped, so ``cnf()``
   could turn an unsatisfiable formula into a satisfiable one (#910).
 
+* ``simplify()`` computes the division of integer constants exactly. It
+  used floats, which gave wrong results above 2**53 and raised
+  ``OverflowError`` for very large numerators (#911).
+
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
 
