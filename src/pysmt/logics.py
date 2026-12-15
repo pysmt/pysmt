@@ -714,6 +714,9 @@ SMTLIB2_LOGICS = frozenset(
         UFLRA,
         UFNIA,
         UFLIRA,
+        UF,
+        UFBV,
+        BV,
         QF_ABV,
         QF_AUFBV,
         QF_AUFLIA,
@@ -722,6 +725,7 @@ SMTLIB2_LOGICS = frozenset(
         QF_BV,
         QF_IDL,
         QF_LIA,
+        QF_LIRA,
         QF_LRA,
         QF_NIA,
         QF_NRA,
@@ -738,9 +742,7 @@ SMTLIB2_LOGICS = frozenset(
     ]
 )
 
-LOGICS = SMTLIB2_LOGICS | frozenset(
-    [QF_BOOL, BOOL, QF_AUFBVLIRA, QF_NIRA, QF_LIRA, BV, UF, UFBV]
-)
+LOGICS = SMTLIB2_LOGICS | frozenset([QF_BOOL, BOOL, QF_AUFBVLIRA, QF_NIRA])
 
 QF_LOGICS = frozenset(_l for _l in LOGICS if _l.quantifier_free)
 
@@ -781,6 +783,7 @@ PYSMT_LOGICS = frozenset(
         QF_NIRA,
         UFBV,
         BV,
+        UF,
     ]
 )
 

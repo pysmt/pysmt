@@ -217,9 +217,20 @@ The following changes affect users upgrading from 0.10:
   with ``x`` in ``Exists x. x != y`` used to give ``Exists x. x != x``
   (#774).
 
-* ``get_logic()`` and ``get_logic_by_name()`` now find the logics ``BV``,
-  ``UF``, ``UFBV`` and ``QF_LIRA``, which were missing from
-  ``pysmt.logics.LOGICS`` (#811).
+* The SMT-LIB logics ``BV``, ``UF``, ``UFBV`` and ``QF_LIRA`` are in
+  ``pysmt.logics.LOGICS`` and ``SMTLIB2_LOGICS``, so ``get_logic()``,
+  ``get_logic_by_name()``, ``Solver(logic=...)``, ``Portfolio`` and the
+  solver configuration file accept them. The SMT-LIB parser keeps
+  ``(set-logic ...)`` with these names instead of ignoring it with a
+  warning and printing it back as ``(set-logic None)``. Under ``BV``,
+  ``UF`` and ``UFBV`` it reads numerals as Reals, as under ``QF_BV`` and
+  ``QF_UF``. Scripts generated from formulae use ``QF_LIRA`` instead of
+  ``QF_UFLIRA``, and quantified bit-vector formulae no longer raise a
+  warning about a non-standard logic (#811).
+
+* ``UF`` is in ``PYSMT_LOGICS``: the logic detected for a quantified
+  formula with only uninterpreted functions is ``UF`` (it was ``UFBV``),
+  and ``Solver(logic="UF")`` uses ``UF`` (it used ``AUFLIA``) (#811).
 
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
