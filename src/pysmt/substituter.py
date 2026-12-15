@@ -172,31 +172,43 @@ class Substituter(pysmt.walkers.IdentityDagWalker):
             # 2. We rename the bound variables that would capture a free
             #    variable of the terms being inserted
             renaming = self._get_renaming(formula, new_subs)
-            if renaming and formula not in substitutions:
-                mk_quantifier = (
-                    self.mgr.ForAll if formula.is_forall() else self.mgr.Exists
-                )
-                renamed = mk_quantifier(
-                    [renaming.get(v, v) for v in formula.quantifier_vars()],
-                    self.__class__(self.env).substitute(formula.arg(0), subs=renaming),
-                )
-            else:
-                renamed = formula
+            body = formula.arg(0)
+            if renaming:
+                body = self.__class__(self.env).substitute(body, subs=renaming)
 
             # 3. We apply the substitution on the quantifier body with
             #    the new 'reduced' map
             sub = self.__class__(self.env)
             res_formula = sub.substitute(
-                renamed.arg(0),
+                body,
                 subs=new_subs,
                 interpretations=kwargs.get("interpretations"),
             )
 
-            # 4. We invoke the relevant function (walk_exists or
+            # 4. We undo the renamings that turned out to be unnecessary,
+            #    since _get_renaming over-approximates the inserted terms
+            res_vars = get_free_vars(res_formula)
+            undo = {f: v for v, f in renaming.items() if v not in res_vars}
+            if undo:
+                res_formula = self.__class__(self.env).substitute(
+                    res_formula, subs=undo
+                )
+            renaming = {v: f for v, f in renaming.items() if f not in undo}
+            renamed = formula
+            if renaming:
+                mk_quantifier = (
+                    self.mgr.ForAll if formula.is_forall() else self.mgr.Exists
+                )
+                renamed = mk_quantifier(
+                    [renaming.get(v, v) for v in formula.quantifier_vars()],
+                    res_formula,
+                )
+
+            # 5. We invoke the relevant function (walk_exists or
             #    walk_forall) to compute the substitution
             res = self.__class__.super(self, renamed, args=[res_formula], **kwargs)
 
-            # 5. We memoize the result
+            # 6. We memoize the result
             key = self._get_key(formula, **kwargs)
             self.memoization[key] = res
         else:
@@ -332,6 +344,14 @@ class MGSubstituter(Substituter):
 
     def __init__(self, env: Environment):
         Substituter.__init__(self, env=env)
+
+    def _push_with_children_to_stack(self, formula: FNode, **kwargs):
+        # A quantifier that is a key is replaced as a whole: its body is not visited
+        substitutions = kwargs["substitutions"]
+        if formula.is_quantifier() and formula in substitutions:
+            self.memoization[self._get_key(formula, **kwargs)] = substitutions[formula]
+        else:
+            Substituter._push_with_children_to_stack(self, formula, **kwargs)
 
     @handles(set(op.ALL_TYPES) - op.QUANTIFIERS)
     def walk_identity_or_replace(
