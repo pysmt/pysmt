@@ -148,7 +148,9 @@ The following changes affect users upgrading from 0.10:
 
 **Solvers**:
 
-* cvc5 upgraded to 1.4.2 (#867).
+* cvc5 upgraded to 1.5.0 (#867, #914). The wrapper builds terms and sorts
+  through a ``cvc5.TermManager``, since cvc5 1.5 removed the
+  no-argument ``cvc5.Solver()`` constructor (#914).
 
 * Z3 upgraded to 5.4.1. The Z3 SMT-LIB parser now also accepts ``**``,
   which Z3 5.4.0 and later print for the power operator (#867).

@@ -119,7 +119,9 @@ class CVC5Solver(SmtLibBasicSolver):
 
     def __init__(self, environment: Environment, logic: Logic, **options):
         Solver.__init__(self, environment=environment, logic=logic, **options)
-        self.cvc5_solver = cvc5.Solver()
+        # cvc5 >= 1.5 builds terms and sorts only through a TermManager
+        self.cvc5_tm = cvc5.TermManager()
+        self.cvc5_solver = cvc5.Solver(self.cvc5_tm)
         self.declarations: set[FNode] | None = None
         self.logic_name = str(logic)
         if self.logic_name.endswith("*"):
@@ -251,12 +253,9 @@ class CVC5Converter(Converter, DagWalker):
         return
 
     @property
-    def cvc5_solver(self):
-        """Returns the cvc5 solver instance from the parent solver.
-        This is needed because apparently cvc5.Solver cannot be aliased
-        (probably due to the wrapper) and therefore we cannot store it directly
-        in the converter."""
-        return self.parent_solver.cvc5_solver
+    def cvc5_tm(self):
+        """Returns the cvc5 term manager of the parent solver."""
+        return self.parent_solver.cvc5_tm
 
     def declare_variable(self, var: FNode):
         if not var.is_symbol():
@@ -265,7 +264,7 @@ class CVC5Converter(Converter, DagWalker):
             )
         if var.symbol_name() not in self.declared_vars:
             cvc5_type = self._type_to_cvc5(var.symbol_type())
-            decl = self.cvc5_solver.mkConst(cvc5_type, var.symbol_name())
+            decl = self.cvc5_tm.mkConst(cvc5_type, var.symbol_name())
             self.declared_vars[var] = decl
 
     def back(self, expr):
@@ -307,15 +306,15 @@ class CVC5Converter(Converter, DagWalker):
     def walk_and(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.AND, *args)
+        return self.cvc5_tm.mkTerm(Kind.AND, *args)
 
     def walk_or(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.OR, *args)
+        return self.cvc5_tm.mkTerm(Kind.OR, *args)
 
     def walk_not(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.NOT, *args)
+        return self.cvc5_tm.mkTerm(Kind.NOT, *args)
 
     def walk_symbol(self, formula: FNode, args: Sequence[Any], **kwargs) -> cvc5.Term:
         # pylint: disable=unused-argument
@@ -326,288 +325,280 @@ class CVC5Converter(Converter, DagWalker):
     def walk_iff(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.EQUAL, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.EQUAL, args[0], args[1])
 
     def walk_implies(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.IMPLIES, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.IMPLIES, args[0], args[1])
 
     def walk_le(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.LEQ, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.LEQ, args[0], args[1])
 
     def walk_lt(self, formula: FNode, args: Sequence[cvc5.Term], **kwargs) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.LT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.LT, args[0], args[1])
 
     def walk_ite(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.ITE, args[0], args[1], args[2])
+        return self.cvc5_tm.mkTerm(Kind.ITE, args[0], args[1], args[2])
 
     def walk_real_constant(self, formula, **kwargs):
         frac = formula.constant_value()
         n, d = frac.numerator, frac.denominator
         rep = str(n) + "/" + str(d)
-        return self.cvc5_solver.mkReal(rep)
+        return self.cvc5_tm.mkReal(rep)
 
     def walk_int_constant(self, formula: FNode, **kwargs) -> cvc5.Term:
         assert is_pysmt_integer(formula.constant_value())
         rep = str(formula.constant_value())
-        return self.cvc5_solver.mkInteger(rep)
+        return self.cvc5_tm.mkInteger(rep)
 
     def walk_bool_constant(self, formula: FNode, **kwargs) -> cvc5.Term:
-        return self.cvc5_solver.mkBoolean(formula.constant_value())
+        return self.cvc5_tm.mkBoolean(formula.constant_value())
 
     def walk_exists(self, formula, args, **kwargs):
         (bound_formula, var_list) = self._rename_bound_variables(
             args[0], formula.quantifier_vars()
         )
-        bound_vars_list = self.cvc5_solver.mkTerm(Kind.VARIABLE_LIST, *var_list)
-        return self.cvc5_solver.mkTerm(Kind.EXISTS, bound_vars_list, bound_formula)
+        bound_vars_list = self.cvc5_tm.mkTerm(Kind.VARIABLE_LIST, *var_list)
+        return self.cvc5_tm.mkTerm(Kind.EXISTS, bound_vars_list, bound_formula)
 
     def walk_forall(self, formula, args, **kwargs):
         (bound_formula, var_list) = self._rename_bound_variables(
             args[0], formula.quantifier_vars()
         )
-        bound_vars_list = self.cvc5_solver.mkTerm(Kind.VARIABLE_LIST, *var_list)
-        return self.cvc5_solver.mkTerm(Kind.FORALL, bound_vars_list, bound_formula)
+        bound_vars_list = self.cvc5_tm.mkTerm(Kind.VARIABLE_LIST, *var_list)
+        return self.cvc5_tm.mkTerm(Kind.FORALL, bound_vars_list, bound_formula)
 
     def walk_plus(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.ADD, *args)
+        return self.cvc5_tm.mkTerm(Kind.ADD, *args)
 
     def walk_array_store(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.STORE, args[0], args[1], args[2])
+        return self.cvc5_tm.mkTerm(Kind.STORE, args[0], args[1], args[2])
 
     def walk_array_select(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.SELECT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.SELECT, args[0], args[1])
 
     def walk_array_value(self, formula, args, **kwargs):
         arr_sort = self._type_to_cvc5(self.env.stc.get_type(formula))
         # args[0] is the converted default value
-        const_arr = self.cvc5_solver.mkConstArray(arr_sort, args[0])
+        const_arr = self.cvc5_tm.mkConstArray(arr_sort, args[0])
         # Remaining args are (index, value) pairs for point overrides
         result = const_arr
         for i in range(1, len(args), 2):
-            result = self.cvc5_solver.mkTerm(Kind.STORE, result, args[i], args[i + 1])
+            result = self.cvc5_tm.mkTerm(Kind.STORE, result, args[i], args[i + 1])
         return result
 
     def walk_minus(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.SUB, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.SUB, args[0], args[1])
 
     def walk_equals(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.EQUAL, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.EQUAL, args[0], args[1])
 
     def walk_times(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.MULT, *args)
+        return self.cvc5_tm.mkTerm(Kind.MULT, *args)
 
     def walk_div(self, formula, args, **kwargs):
         if self.env.stc.get_type(formula).is_int_type():
-            return self.cvc5_solver.mkTerm(Kind.INTS_DIVISION, *args)
+            return self.cvc5_tm.mkTerm(Kind.INTS_DIVISION, *args)
         else:
-            return self.cvc5_solver.mkTerm(Kind.DIVISION, *args)
+            return self.cvc5_tm.mkTerm(Kind.DIVISION, *args)
 
     def walk_pow(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(
-            Kind.TO_REAL, self.cvc5_solver.mkTerm(Kind.POW, args[0], args[1])
+        return self.cvc5_tm.mkTerm(
+            Kind.TO_REAL, self.cvc5_tm.mkTerm(Kind.POW, args[0], args[1])
         )
 
     def walk_toreal(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.TO_REAL, args[0])
+        return self.cvc5_tm.mkTerm(Kind.TO_REAL, args[0])
 
     def walk_toint(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.TO_INTEGER, args[0])
+        return self.cvc5_tm.mkTerm(Kind.TO_INTEGER, args[0])
 
     def walk_function(self, formula, args, **kwargs):
         name = formula.function_name()
         if name not in self.declared_vars:
             self.declare_variable(name)
         decl = self.declared_vars[name]
-        return self.cvc5_solver.mkTerm(Kind.APPLY_UF, decl, *args)
+        return self.cvc5_tm.mkTerm(Kind.APPLY_UF, decl, *args)
 
     def walk_bv_constant(self, formula, **kwargs):
         v = formula.constant_value()
         width = formula.bv_width()
-        return self.cvc5_solver.mkBitVector(width, str(v), 10)
+        return self.cvc5_tm.mkBitVector(width, str(v), 10)
 
     def walk_bv_ult(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_ULT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_ULT, args[0], args[1])
 
     def walk_bv_ule(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_ULE, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_ULE, args[0], args[1])
 
     def walk_bv_concat(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_CONCAT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_CONCAT, args[0], args[1])
 
     def walk_bv_extract(self, formula, args, **kwargs):
-        ext = self.cvc5_solver.mkOp(
+        ext = self.cvc5_tm.mkOp(
             Kind.BITVECTOR_EXTRACT, formula.bv_extract_end(), formula.bv_extract_start()
         )
-        return self.cvc5_solver.mkTerm(ext, args[0])
+        return self.cvc5_tm.mkTerm(ext, args[0])
 
     def walk_bv_or(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_OR, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_OR, args[0], args[1])
 
     def walk_bv_not(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_NOT, args[0])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_NOT, args[0])
 
     def walk_bv_and(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_AND, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_AND, args[0], args[1])
 
     def walk_bv_xor(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_XOR, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_XOR, args[0], args[1])
 
     def walk_bv_add(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_ADD, *args)
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_ADD, *args)
 
     def walk_bv_sub(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SUB, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SUB, args[0], args[1])
 
     def walk_bv_neg(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_NEG, args[0])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_NEG, args[0])
 
     def walk_bv_mul(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_MULT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_MULT, args[0], args[1])
 
     def walk_bv_tonatural(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_TO_NAT, args[0])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_TO_NAT, args[0])
 
     def walk_bv_udiv(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_UDIV, *args)
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_UDIV, *args)
 
     def walk_bv_urem(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_UREM, *args)
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_UREM, *args)
 
     def walk_bv_lshl(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SHL, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SHL, args[0], args[1])
 
     def walk_bv_lshr(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_LSHR, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_LSHR, args[0], args[1])
 
     def walk_bv_rol(self, formula, args, **kwargs):
-        ext = self.cvc5_solver.mkOp(
-            Kind.BITVECTOR_ROTATE_LEFT, formula.bv_rotation_step()
-        )
-        return self.cvc5_solver.mkTerm(ext, args[0])
+        ext = self.cvc5_tm.mkOp(Kind.BITVECTOR_ROTATE_LEFT, formula.bv_rotation_step())
+        return self.cvc5_tm.mkTerm(ext, args[0])
 
     def walk_bv_ror(self, formula, args, **kwargs):
-        ext = self.cvc5_solver.mkOp(
-            Kind.BITVECTOR_ROTATE_RIGHT, formula.bv_rotation_step()
-        )
-        return self.cvc5_solver.mkTerm(ext, args[0])
+        ext = self.cvc5_tm.mkOp(Kind.BITVECTOR_ROTATE_RIGHT, formula.bv_rotation_step())
+        return self.cvc5_tm.mkTerm(ext, args[0])
 
     def walk_bv_zext(self, formula, args, **kwargs):
-        ext = self.cvc5_solver.mkOp(
-            Kind.BITVECTOR_ZERO_EXTEND, formula.bv_extend_step()
-        )
-        return self.cvc5_solver.mkTerm(ext, args[0])
+        ext = self.cvc5_tm.mkOp(Kind.BITVECTOR_ZERO_EXTEND, formula.bv_extend_step())
+        return self.cvc5_tm.mkTerm(ext, args[0])
 
     def walk_bv_sext(self, formula, args, **kwargs):
-        ext = self.cvc5_solver.mkOp(
-            Kind.BITVECTOR_SIGN_EXTEND, formula.bv_extend_step()
-        )
-        return self.cvc5_solver.mkTerm(ext, args[0])
+        ext = self.cvc5_tm.mkOp(Kind.BITVECTOR_SIGN_EXTEND, formula.bv_extend_step())
+        return self.cvc5_tm.mkTerm(ext, args[0])
 
     def walk_bv_slt(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SLT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SLT, args[0], args[1])
 
     def walk_bv_sle(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SLE, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SLE, args[0], args[1])
 
     def walk_bv_comp(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_COMP, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_COMP, args[0], args[1])
 
     def walk_bv_sdiv(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SDIV, *args)
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SDIV, *args)
 
     def walk_bv_srem(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_SREM, *args)
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_SREM, *args)
 
     def walk_bv_ashr(self, formula, args, **kwargs):
-        return self.cvc5_solver.mkTerm(Kind.BITVECTOR_ASHR, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.BITVECTOR_ASHR, args[0], args[1])
 
     def walk_str_constant(
         self, formula: FNode, args: Sequence[Any], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkString(formula.constant_value())
+        return self.cvc5_tm.mkString(formula.constant_value())
 
     def walk_str_length(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_LENGTH, args[0])
+        return self.cvc5_tm.mkTerm(Kind.STRING_LENGTH, args[0])
 
     def walk_str_concat(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_CONCAT, *args)
+        return self.cvc5_tm.mkTerm(Kind.STRING_CONCAT, *args)
 
     def walk_str_contains(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_CONTAINS, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.STRING_CONTAINS, args[0], args[1])
 
     def walk_str_indexof(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_INDEXOF, args[0], args[1], args[2])
+        return self.cvc5_tm.mkTerm(Kind.STRING_INDEXOF, args[0], args[1], args[2])
 
     def walk_str_replace(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_REPLACE, args[0], args[1], args[2])
+        return self.cvc5_tm.mkTerm(Kind.STRING_REPLACE, args[0], args[1], args[2])
 
     def walk_str_substr(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_SUBSTR, args[0], args[1], args[2])
+        return self.cvc5_tm.mkTerm(Kind.STRING_SUBSTR, args[0], args[1], args[2])
 
     def walk_str_prefixof(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_PREFIX, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.STRING_PREFIX, args[0], args[1])
 
     def walk_str_suffixof(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_SUFFIX, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.STRING_SUFFIX, args[0], args[1])
 
     def walk_str_to_int(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_TO_INT, args[0])
+        return self.cvc5_tm.mkTerm(Kind.STRING_TO_INT, args[0])
 
     def walk_int_to_str(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_FROM_INT, args[0])
+        return self.cvc5_tm.mkTerm(Kind.STRING_FROM_INT, args[0])
 
     def walk_str_charat(
         self, formula: FNode, args: Sequence[cvc5.Term], **kwargs
     ) -> cvc5.Term:
-        return self.cvc5_solver.mkTerm(Kind.STRING_CHARAT, args[0], args[1])
+        return self.cvc5_tm.mkTerm(Kind.STRING_CHARAT, args[0], args[1])
 
     def _type_to_cvc5(self, tp: PySMTType) -> cvc5.Sort:
         if tp.is_bool_type():
-            return self.cvc5_solver.getBooleanSort()
+            return self.cvc5_tm.getBooleanSort()
         elif tp.is_real_type():
-            return self.cvc5_solver.getRealSort()
+            return self.cvc5_tm.getRealSort()
         elif tp.is_int_type():
-            return self.cvc5_solver.getIntegerSort()
+            return self.cvc5_tm.getIntegerSort()
         elif tp.is_function_type():
             assert isinstance(tp, _FunctionType)
             stps = [self._type_to_cvc5(x) for x in tp.param_types]
             rtp = self._type_to_cvc5(tp.return_type)
-            return self.cvc5_solver.mkFunctionSort(stps, rtp)
+            return self.cvc5_tm.mkFunctionSort(stps, rtp)
         elif tp.is_array_type():
             assert isinstance(tp, _ArrayType)
             # Recursively convert the types of index and elem
             idx_cvc_type = self._type_to_cvc5(tp.index_type)
             elem_cvc_type = self._type_to_cvc5(tp.elem_type)
-            return self.cvc5_solver.mkArraySort(idx_cvc_type, elem_cvc_type)
+            return self.cvc5_tm.mkArraySort(idx_cvc_type, elem_cvc_type)
         elif tp.is_bv_type():
             assert isinstance(tp, _BVType)
-            return self.cvc5_solver.mkBitVectorSort(tp.width)
+            return self.cvc5_tm.mkBitVectorSort(tp.width)
         elif tp.is_string_type():
-            return self.cvc5_solver.getStringSort()
+            return self.cvc5_tm.getStringSort()
         elif tp.is_custom_type():
-            return self.cvc5_solver.mkUninterpretedSort(str(tp))
+            return self.cvc5_tm.mkUninterpretedSort(str(tp))
         else:
             raise NotImplementedError(f"Unsupported type: {tp}")
 
@@ -642,7 +633,7 @@ class CVC5Converter(Converter, DagWalker):
         Returns a tuple (new_formula, new_var_list) in which the old
         variables have been replaced by the new variables in the list.
         """
-        mkBoundVar = self.cvc5_solver.mkVar
+        mkBoundVar = self.cvc5_tm.mkVar
         new_var_list = [
             mkBoundVar(self._type_to_cvc5(x.symbol_type()), x.symbol_name())
             for x in variables
