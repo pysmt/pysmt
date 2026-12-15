@@ -24,6 +24,7 @@ from pysmt.exceptions import (
     UndefinedLogicError,
 )
 from pysmt.logics import (
+    BV,
     LIA,
     LRA,
     NRA,
@@ -35,9 +36,12 @@ from pysmt.logics import (
     QF_LIRA,
     QF_NIRA,
     QF_UFLIRA,
+    UF,
+    UFBV,
     UFLIRA,
     Theory,
     get_closer_logic,
+    get_closer_smtlib_logic,
     get_logic,
     get_logic_by_name,
     most_generic_logic,
@@ -51,6 +55,16 @@ class TestLogic(TestCase):
         for l in pysmt.logics.LOGICS:
             l_out = get_logic_by_name(l.name)
             self.assertEqual(l_out, l, f"Expecting {l}, got {l_out} instead")
+
+    def test_pysmt_logics_are_defined(self):
+        for l in PYSMT_LOGICS:
+            self.assertIn(l, pysmt.logics.LOGICS)
+            self.assertEqual(get_logic_by_name(l.name), l)
+        self.assertEqual(get_logic(bit_vectors=True), BV)
+
+    def test_closer_smtlib_logic_is_standard(self):
+        for l in [BV, UF, UFBV, QF_LIRA]:
+            self.assertEqual(get_closer_smtlib_logic(l), l)
 
     def test_get_logic_by_name_error(self):
         with self.assertRaises(UndefinedLogicError):

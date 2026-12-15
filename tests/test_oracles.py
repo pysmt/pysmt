@@ -17,8 +17,18 @@
 #
 from __future__ import annotations
 
+from pysmt.logics import UF
 from pysmt.oracles import get_logic
-from pysmt.shortcuts import And, Implies, Not, Symbol, get_env, get_free_variables
+from pysmt.shortcuts import (
+    And,
+    ForAll,
+    Function,
+    Implies,
+    Not,
+    Symbol,
+    get_env,
+    get_free_variables,
+)
 from pysmt.typing import BOOL, INT, REAL, FunctionType, Type, _TypeDecl
 from tests import TestCase, main
 from tests.examples import get_example_formulae
@@ -38,6 +48,11 @@ class TestOracles(TestCase):
             self.assertEqual(
                 res, target_logic, f"{example.expr} - {target_logic} != {res}"
             )
+
+    def test_get_logic_quantified_uf(self):
+        x = Symbol("x")
+        p = Symbol("p", FunctionType(BOOL, [BOOL]))
+        self.assertEqual(get_logic(ForAll([x], Function(p, [x]))), UF)
 
     def test_get_free_vars(self):
         x, y = Symbol("x"), Symbol("y")

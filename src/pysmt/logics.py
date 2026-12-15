@@ -714,6 +714,9 @@ SMTLIB2_LOGICS = frozenset(
         UFLRA,
         UFNIA,
         UFLIRA,
+        UF,
+        UFBV,
+        BV,
         QF_ABV,
         QF_AUFBV,
         QF_AUFLIA,
@@ -722,6 +725,7 @@ SMTLIB2_LOGICS = frozenset(
         QF_BV,
         QF_IDL,
         QF_LIA,
+        QF_LIRA,
         QF_LRA,
         QF_NIA,
         QF_NRA,
@@ -779,6 +783,7 @@ PYSMT_LOGICS = frozenset(
         QF_NIRA,
         UFBV,
         BV,
+        UF,
     ]
 )
 
