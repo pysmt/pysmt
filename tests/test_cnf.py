@@ -25,11 +25,15 @@ from pysmt.logics import QF_ALIA, QF_BOOL, QF_LIA, QF_LRA, QF_UFLIRA, QF_UFLRA
 from pysmt.rewritings import CNFizer, PolarityCNFizer
 from pysmt.shortcuts import (
     BOOL,
+    FALSE,
     INT,
+    TRUE,
     And,
     ArrayType,
     Iff,
     Implies,
+    Not,
+    Or,
     Select,
     Symbol,
     get_env,
@@ -119,6 +123,21 @@ class TestCnf(TestCase):
             cnf = conv.convert_as_formula(f)
 
             self.assertValid(Implies(cnf, f), logic=QF_BOOL)
+
+    @skipIfNoSolverForLogic(QF_BOOL)
+    def test_boolean_constants(self):
+        q = Symbol("q")
+        for f, res in [
+            (And(q, FALSE()), False),
+            (And(q, Not(TRUE())), False),
+            (Iff(TRUE(), FALSE()), False),
+            (And(q, TRUE()), True),
+            (Or(q, FALSE()), True),
+            (Iff(q, FALSE()), True),
+        ]:
+            for conv in [CNFizer(), PolarityCNFizer()]:
+                cnf = conv.convert_as_formula(f)
+                self.assertEqual(is_sat(cnf, logic=QF_BOOL), res)
 
     @skipIfNoSolverForLogic(QF_ALIA)
     def test_CNFizer_bool_theory(self):
