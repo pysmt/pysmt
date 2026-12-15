@@ -232,6 +232,10 @@ The following changes affect users upgrading from 0.10:
   formula with only uninterpreted functions is ``UF`` (it was ``UFBV``),
   and ``Solver(logic="UF")`` uses ``UF`` (it used ``AUFLIA``) (#811).
 
+* ``Solver.get_values()`` works again for Z3, MathSAT, cvc5, Yices and
+  Boolector. Since 0.10.0 it raised ``RecursionError``, also for
+  ``(get-value ...)`` in ``python -m pysmt shell`` (#904).
+
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
 

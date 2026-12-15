@@ -325,11 +325,13 @@ class SmtLibBasicSolver(SmtLibIgnoreMixin):
     def check_sat(self, assumptions: Iterable[FNode] | None = None) -> bool:
         return self.solve(assumptions=assumptions)
 
+    # SmtLibIgnoreMixin precedes Solver in the MRO, so these three delegate to
+    # Solver explicitly. Without them the mixin's no-op versions would be used.
     def get_values(self, exprs):
-        return self.get_values(exprs)
+        return Solver.get_values(self, exprs)
 
     def push(self, levels=1):
-        return self.push(levels)
+        return Solver.push(self, levels)
 
     def pop(self, levels=1):
-        return self.pop(levels)
+        return Solver.pop(self, levels)

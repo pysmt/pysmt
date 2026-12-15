@@ -151,6 +151,19 @@ class TestBasic(TestCase):
             self.assertTrue(res.get_value(varX) == Real(8))
 
     @skipIfNoSolverForLogic(QF_BOOL)
+    def test_solver_get_values(self):
+        varA = Symbol("A", BOOL)
+        varB = Symbol("B", BOOL)
+        f = And(varA, Not(varB))
+
+        for name in get_env().factory.all_solvers(logic=QF_BOOL):
+            with Solver(name=name) as solver:
+                solver.add_assertion(f)
+                self.assertTrue(solver.solve())
+                values = solver.get_values([varA, varB])
+                self.assertEqual(values, {varA: TRUE(), varB: FALSE()})
+
+    @skipIfNoSolverForLogic(QF_BOOL)
     def test_get_implicant_unsat(self):
         varA = Symbol("A", BOOL)
         varB = Symbol("B", BOOL)

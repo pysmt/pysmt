@@ -23,8 +23,8 @@ from typing import Any, cast
 import pysmt.smtlib.commands as smtcmd
 from pysmt.environment import get_env
 from pysmt.exceptions import PysmtTypeError, PysmtValueError, UndefinedLogicError
-from pysmt.logics import AUTO, QF_UFLIRA
-from pysmt.shortcuts import GT, And, Not, Or, Real, Symbol
+from pysmt.logics import AUTO, QF_LIA, QF_UFLIRA
+from pysmt.shortcuts import GT, And, Int, Not, Or, Real, Solver, Symbol
 from pysmt.smtlib.parser import SmtLibParser, get_formula, get_formula_strict
 from pysmt.smtlib.script import (
     InterpreterOMT,
@@ -33,9 +33,9 @@ from pysmt.smtlib.script import (
     smtlibscript_from_formula,
 )
 from pysmt.solvers.options import SolverOptions
-from pysmt.solvers.smtlib import SmtLibIgnoreMixin
-from pysmt.typing import REAL
-from tests import TestCase, main
+from pysmt.solvers.smtlib import SmtLibIgnoreMixin, SmtLibSolver
+from pysmt.typing import INT, REAL
+from tests import TestCase, main, skipIfNoSolverForLogic
 
 
 class TestSmtLibScript(TestCase):
@@ -225,6 +225,24 @@ class TestSmtLibScript(TestCase):
         parser = SmtLibParser()
         with self.assertRaises(PysmtTypeError):
             _ = parser.get_script(stream)
+
+    @skipIfNoSolverForLogic(QF_LIA)
+    def test_evaluate_get_value(self):
+        smtlib_script = "\n".join(
+            [
+                "(declare-fun x () Int)",
+                "(assert (= x 1))",
+                "(check-sat)",
+                "(get-value (x))",
+            ]
+        )
+        script = SmtLibParser().get_script(StringIO(smtlib_script))
+        x = Symbol("x", INT)
+
+        for name in get_env().factory.all_solvers(logic=QF_LIA):
+            with Solver(name=name) as solver:
+                log = script.evaluate(cast("SmtLibSolver", solver))
+                self.assertEqual(log[-1], (smtcmd.GET_VALUE, {x: Int(1)}))
 
     def test_evaluate_command(self):
         class SolverOptionsIgnore(SolverOptions):
