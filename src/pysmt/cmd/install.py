@@ -41,7 +41,7 @@ BuildSolver = namedtuple(
 
 SOLVERS: list[PipSolver | BuildSolver] = [
     BuildSolver("msat", MSatInstaller, "5.6.20", {}),
-    PipSolver("cvc5", "cvc5", ["cvc5==1.4.2"]),
+    PipSolver("cvc5", "cvc5", ["cvc5==1.5.0"]),
     PipSolver("z3", "z3-solver", ["z3-solver==5.5.0.0"]),
     BuildSolver(
         "yices",
