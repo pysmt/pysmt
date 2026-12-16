@@ -157,7 +157,7 @@ class MSatFormulaManager(FormulaManager):
     ) -> FNode:
         if node_type in _UNSUPPORTED or node_type in op.CUSTOM_NODE_TYPES:
             raise NotImplementedError(
-                "MathSAT native nodes do not support %s" % op.op_to_str(node_type)
+                f"MathSAT native nodes do not support {op.op_to_str(node_type)}"
             )
         if node_type == op.POW and not args[1].is_constant():
             raise NotImplementedError(
@@ -198,15 +198,16 @@ class MSatFormulaManager(FormulaManager):
         ty = type(stc).super(stc, tmp, args=arg_types)
         if ty is None:
             raise PysmtTypeError(
-                "%s is not well-typed on arguments of type %s"
-                % (op.op_to_str(tmp.node_type()), ", ".join(str(t) for t in arg_types))
+                f"{op.op_to_str(tmp.node_type())} is not well-typed on arguments "
+                f"of type {', '.join(str(t) for t in arg_types)}"
             )
         return ty, arg_types
 
     def _make_symbol(self, name: str, typename: types.PySMTType) -> FNode:
         if typename.is_function_type() and any(
-            t.is_bool_type() for t in typename.param_types
-        ):  # type: ignore[attr-defined]
+            t.is_bool_type()
+            for t in typename.param_types  # type: ignore[attr-defined]
+        ):
             # msat_get_function_type segfaults on Bool parameters
             raise NotImplementedError("MathSAT does not support UF with Bool arguments")
         b = self._builder
@@ -276,7 +277,7 @@ class MSatFormulaManager(FormulaManager):
             is_simple, name = _lib.msat_is_simple_type(e, msat_type)
             if not is_simple:
                 raise
-            return cast("types.PySMTType", self.env.type_manager.Type(name))
+            return self.env.type_manager.Type(name)
 
     #
     # Decoding
@@ -329,7 +330,7 @@ class MSatFormulaManager(FormulaManager):
             if _lib.msat_term_is_uf(e, t):
                 return FNodeContent(op.FUNCTION, args, self._wrap_decl(decl))
         raise ConvertExpressionError(
-            "Unsupported MathSAT term: %s" % _lib.msat_term_repr(t)
+            f"Unsupported MathSAT term: {_lib.msat_term_repr(t)}"
         )
 
     def _wrap_arg(self, term: Any, decl: Any, i: int) -> MSatFNode:
@@ -359,7 +360,7 @@ class NativeMSatConverter(MSatConverter):
     def convert(self, formula: FNode) -> Any:
         if formula not in self.mgr:
             raise PysmtTypeError(
-                "%s does not belong to this native environment" % formula
+                f"{formula} does not belong to this native environment"
             )
         if formula._term is None:  # type: ignore[attr-defined]
             raise InternalSolverError("Function symbols have no MathSAT term")

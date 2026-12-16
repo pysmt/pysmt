@@ -80,13 +80,13 @@ class TestNativeMSat(TestCase):
 
     @skipIfSolverNotAvailable("msat")
     def test_identity(self):
-        import mathsat  # type: ignore[import]
+        import mathsat
 
         f = And(self.x, self.y)
         self.assertIs(f, And(self.x, self.y))
         self.assertIs(f, And([self.x, self.y]))
-        self.assertEqual(f.node_id(), 2 * mathsat.msat_term_id(f._term))
-        self.assertIn(f, self.env.formula_manager)
+        self.assertEqual(f.node_id(), 2 * mathsat.msat_term_id(f._term))  # type: ignore[attr-defined]
+        self.assertTrue(f in self.env.formula_manager)
 
     @skipIfSolverNotAvailable("msat")
     def test_mathsat_shape(self):
@@ -101,7 +101,7 @@ class TestNativeMSat(TestCase):
     def test_trivial_conversion(self):
         f = And(self.x, LT(self.i, self.j))
         with Solver(name="msat") as s:
-            self.assertIs(s.converter.convert(f), f._term)
+            self.assertIs(s.converter.convert(f), f._term)  # type: ignore[attr-defined]
             s.add_assertion(f)
             self.assertTrue(s.solve())
             self.assertIs(s.get_value(self.x), TRUE())
@@ -110,8 +110,9 @@ class TestNativeMSat(TestCase):
     def test_model(self):
         f = And(GT(self.i, Int(3)), LT(self.i, self.j))
         model = get_model(f, solver_name="msat")
+        assert model is not None
         vi, vj = model[self.i], model[self.j]
-        self.assertIn(vi, self.env.formula_manager)
+        self.assertTrue(vi in self.env.formula_manager)
         self.assertTrue(vi.is_int_constant())
         self.assertGreater(vj.constant_value(), vi.constant_value())
 
@@ -159,7 +160,7 @@ class TestNativeMSat(TestCase):
         # MathSAT folds ToReal(i) into i: same term, different node
         ti = ToReal(self.i)
         self.assertIsNot(ti, self.i)
-        self.assertIs(ti._term, self.i._term)
+        self.assertIs(ti._term, self.i._term)  # type: ignore[attr-defined]
         self.assertTrue(ti.is_toreal())
         self.assertIs(ti.arg(0), self.i)
         self.assertEqual(ti.get_type(), REAL)
@@ -244,7 +245,8 @@ class TestNativeMSat(TestCase):
         a = And(LT(self.i, self.j), LT(self.j, Int(0)))
         b = GT(self.i, Int(5))
         itp = binary_interpolant(a, b, solver_name="msat")
-        self.assertIn(itp, self.env.formula_manager)
+        assert itp is not None
+        self.assertTrue(itp in self.env.formula_manager)
         self.assertTrue(is_valid(Implies(a, itp), solver_name="msat"))
         self.assertFalse(is_sat(And(itp, b), solver_name="msat"))
 
