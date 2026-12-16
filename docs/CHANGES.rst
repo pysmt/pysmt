@@ -247,6 +247,9 @@ The following changes affect users upgrading from 0.10:
   Boolector. Since 0.10.0 it raised ``RecursionError``, also for
   ``(get-value ...)`` in ``python -m pysmt shell`` (#904).
 
+* The SMT-LIB parser rejects undeclared symbols instead of reading them as
+  string constants (#915).
+
 0.10.0: 2026-11-21 -- Optimization, type hints and upgraded solvers
 ---------------------------------------------------------------------
 

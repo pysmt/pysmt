@@ -210,6 +210,31 @@ class TestSMTParseExamples(TestCase):
             formula = script.get_last_formula()
             self.assertEqual(formula.arg(0).function_name().symbol_name(), "<->")
 
+    def test_undeclared_symbol(self):
+        cases = [
+            (
+                """(set-logic QF_SLIA)
+(declare-fun user () String)
+(assert (= usr "admin"))""",
+                "usr",
+            ),
+            (
+                """(set-logic QF_SLIA)
+(declare-fun s () String)
+(assert (= s foo))
+(assert (not (= s "foo")))""",
+                "foo",
+            ),
+            (
+                """(declare-fun x () Int)
+(assert (= x y))""",
+                "y",
+            ),
+        ]
+        for txt, symbol in cases:
+            with self.assertRaisesRegex(PysmtSyntaxError, f"Unknown symbol '{symbol}'"):
+                SmtLibParser().get_script(StringIO(txt))
+
     def test_incomplete_stream(self):
         txt = """
         (declare-fun A () Bool)

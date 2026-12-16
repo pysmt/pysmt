@@ -798,7 +798,7 @@ class SmtLibParser:
                 val = val.replace('""', '"')
                 res = mgr.String(val)
             else:
-                # it could be a number or a string
+                # it could be a number or an undeclared symbol
                 try:
                     frac = Fraction(token)
                     if frac.denominator == 1:
@@ -815,8 +815,7 @@ class SmtLibParser:
                         res = mgr.Real(frac)
 
                 except ValueError:
-                    # a string constant
-                    res = mgr.String(token)
+                    raise PysmtSyntaxError(f"Unknown symbol '{token}'") from None
             self.cache.bind(token, res)
         return res
 

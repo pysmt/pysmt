@@ -75,8 +75,16 @@ class TestSmtLibParserOMT(TestCase):
     def test_command_option_value_correctness(self):
         for input_command, command, len_args in TestSmtLibParserOMT.snippet_examples():
             parser = SmtLibParser()
-            script = parser.get_script(StringIO(input_command))
-            cmd = next(iter(script))
+            script = parser.get_script(
+                StringIO(
+                    "(declare-fun z () Real)\n"
+                    "(declare-fun a () Bool)\n"
+                    "(declare-fun b () Bool)\n"
+                    "(declare-fun c () Bool)\n"
+                    f"{input_command}"
+                )
+            )
+            cmd = script.commands[-1]
             self.assertEqual(cmd.name, command)
             self.assertEqual(len(cmd.args), len_args)
 
