@@ -190,7 +190,9 @@ class SmtLibCommand(namedtuple("SmtLibCommand", ["name", "args"])):
 
         elif self.name in [smtcmd.DECLARE_FUN, smtcmd.DECLARE_CONST]:
             symbol = self.args[0]
-            type_str = symbol.symbol_type().as_smtlib()
+            type_str = symbol.symbol_type().as_smtlib(
+                funstyle=self.name == smtcmd.DECLARE_FUN
+            )
             outstream.write(f"({self.name} {printer.symbol_name(symbol)} {type_str})")
 
         elif self.name == smtcmd.DEFINE_FUN:
