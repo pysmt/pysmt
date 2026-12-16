@@ -196,6 +196,20 @@ class TestSMTParseExamples(TestCase):
         # Clean-up
         os.remove(tmp_fname)
 
+    def test_declared_iff_symbol(self):
+        for name in ("|<->|", "<->"):
+            txt = f"""
+(set-logic QF_UF)
+(declare-sort U 0)
+(declare-fun {name} (U U) U)
+(declare-fun a () U)
+(assert (= ({name} a a) a))
+(check-sat)
+"""
+            script = SmtLibParser().get_script(StringIO(txt))
+            formula = script.get_last_formula()
+            self.assertEqual(formula.arg(0).function_name().symbol_name(), "<->")
+
     def test_incomplete_stream(self):
         txt = """
         (declare-fun A () Bool)
