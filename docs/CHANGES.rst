@@ -187,6 +187,9 @@ The following changes affect users upgrading from 0.10:
 
 **Bugfix**:
 
+* ``SmtLibScript`` serializes ``declare-const`` commands as
+  ``(declare-const x Int)`` instead of ``(declare-const x () Int)`` (#736).
+
 * cvc5: the ``arrays-exp`` option is now enabled only for logics with
   constant arrays. It slowed down every other logic (a QF_LRA benchmark
   went from 2 s to 22 s with cvc5 1.3.3) and made cvc5 1.4 hang (#880).

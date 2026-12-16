@@ -61,6 +61,22 @@ class TestSmtLibScript(TestCase):
         res_it = script.filter_by_command_name([smtcmd.SET_LOGIC])
         self.assertEqual(len(list(res_it)), 1)
 
+    def test_declare_const_serialize(self):
+        smtlib_script = "\n".join(
+            [
+                "(set-logic QF_LIA)",
+                "(declare-const x Int)",
+                "(declare-fun y () Bool)",
+                "(check-sat)",
+            ]
+        )
+        script = SmtLibParser().get_script(StringIO(smtlib_script))
+        buf = StringIO()
+        script.serialize(buf)
+        output = buf.getvalue()
+        self.assertIn("(declare-const x Int)", output)
+        self.assertIn("(declare-fun y () Bool)", output)
+
     def test_declare_sort(self):
         class SolverOptionsIgnore(SolverOptions):
             def __call__(self, solver):
