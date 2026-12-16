@@ -19,6 +19,9 @@
 
 This is a prototype. Only MathSAT is supported.
 """
+
+from __future__ import annotations
+
 from pysmt.environment import Environment
 from pysmt.exceptions import PysmtValueError
 
@@ -30,5 +33,6 @@ class NativeEnvironment(Environment):
         if solver != "msat":
             raise PysmtValueError("Native nodes are only available for 'msat'")
         from pysmt.native.msat import MSatFormulaManager
+
         self.FormulaManagerClass = MSatFormulaManager
         Environment.__init__(self)

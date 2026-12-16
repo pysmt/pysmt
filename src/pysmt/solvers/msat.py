@@ -69,12 +69,10 @@ class MSatEnv:
        self._msat_lib.function(env())
     """
 
-    __slots__ = ["_msat_lib", "msat_env", "_sibling", "_children", "_dead"]
+    __slots__ = ["_children", "_dead", "_msat_lib", "_sibling", "msat_env"]
     __lib_name__ = "mathsat"
 
-    def __init__(
-        self, msat_config: Any | None = None, sibling: "MSatEnv | None" = None
-    ):
+    def __init__(self, msat_config: Any | None = None, sibling: MSatEnv | None = None):
         self._msat_lib = MSATLibLoader(self.__class__.__lib_name__)
         self._children = 0
         self._dead = False

@@ -15,25 +15,57 @@
 #   See the License for the specific language governing permissions and
 #   limitations under the License.
 #
+from __future__ import annotations
+
 from io import StringIO
 
-from pysmt.environment import push_env, pop_env, get_env
+from pysmt.environment import get_env, pop_env, push_env
 from pysmt.exceptions import PysmtTypeError
-from pysmt.shortcuts import (Symbol, And, Or, Not, Implies, Iff, Ite, LT, LE,
-                             GT, Equals, Plus, Times, Div, ToReal, Int, Real,
-                             BV, BVAdd, BVExtract, BVZExt, BVULT, Select,
-                             Store, Function, ForAll, String, TRUE, Solver,
-                             is_sat, is_valid, get_model, binary_interpolant)
+from pysmt.shortcuts import (
+    BV,
+    BVULT,
+    GT,
+    LE,
+    LT,
+    TRUE,
+    And,
+    BVAdd,
+    BVExtract,
+    BVZExt,
+    Div,
+    Equals,
+    ForAll,
+    Function,
+    Iff,
+    Implies,
+    Int,
+    Ite,
+    Not,
+    Or,
+    Plus,
+    Real,
+    Select,
+    Solver,
+    Store,
+    String,
+    Symbol,
+    Times,
+    ToReal,
+    binary_interpolant,
+    get_model,
+    is_sat,
+    is_valid,
+)
 from pysmt.smtlib.parser import SmtLibParser
 from pysmt.smtlib.script import smtlibscript_from_formula
+from pysmt.typing import BOOL, INT, REAL, ArrayType, BVType, FunctionType
 from tests import TestCase, main, skipIfSolverNotAvailable
-from pysmt.typing import INT, REAL, BOOL, BVType, ArrayType, FunctionType
 
 
 class TestNativeMSat(TestCase):
-
     def setUp(self):
         from pysmt.native import NativeEnvironment
+
         # Build first: if it raises, the environment stack is left intact
         env = NativeEnvironment("msat")
         pop_env()
@@ -48,7 +80,8 @@ class TestNativeMSat(TestCase):
 
     @skipIfSolverNotAvailable("msat")
     def test_identity(self):
-        import mathsat # type: ignore[import]
+        import mathsat  # type: ignore[import]
+
         f = And(self.x, self.y)
         self.assertIs(f, And(self.x, self.y))
         self.assertIs(f, And([self.x, self.y]))
@@ -98,9 +131,12 @@ class TestNativeMSat(TestCase):
         self.assertIs(app.function_name(), f)
         self.assertEqual(f.symbol_type(), FunctionType(INT, [INT]))
         self.assertEqual(app.get_type(), INT)
-        self.assertTrue(is_valid(Implies(Equals(self.i, self.j),
-                                         Equals(app, Function(f, [self.j]))),
-                                 solver_name="msat"))
+        self.assertTrue(
+            is_valid(
+                Implies(Equals(self.i, self.j), Equals(app, Function(f, [self.j]))),
+                solver_name="msat",
+            )
+        )
 
     @skipIfSolverNotAvailable("msat")
     def test_type_errors(self):
@@ -149,6 +185,7 @@ class TestNativeMSat(TestCase):
         self.assertIs(st.arg(2), Real(1))
         # A plain pysmt walk agrees with the seeded types
         from pysmt.type_checker import SimpleTypeChecker
+
         stc = SimpleTypeChecker(self.env)
         for g in (f, app, st, LE(Real(0), self.r)):
             self.assertEqual(stc.get_type(g), g.get_type())
@@ -171,23 +208,28 @@ class TestNativeMSat(TestCase):
     @skipIfSolverNotAvailable("msat")
     def test_theories(self):
         self.assertEquivalent(Ite(self.x, self.y, Not(self.y)), Iff(self.x, self.y))
-        self.assertTrue(is_valid(LE(Times(Div(self.i, Int(2)), Int(2)), self.i),
-                                 solver_name="msat"))
+        self.assertTrue(
+            is_valid(LE(Times(Div(self.i, Int(2)), Int(2)), self.i), solver_name="msat")
+        )
         b = Symbol("b", BVType(8))
         e = BVExtract(BVAdd(b, BV(3, 8)), 0, 3)
         self.assertEqual(e.bv_width(), 4)
         self.assertEqual(BVZExt(b, 4).bv_width(), 12)
         self.assertTrue(is_sat(BVULT(b, BV(3, 8)), solver_name="msat"))
         a = Symbol("a", ArrayType(INT, INT))
-        self.assertTrue(is_valid(Equals(Select(Store(a, self.i, self.j), self.i),
-                                        self.j),
-                                 solver_name="msat"))
+        self.assertTrue(
+            is_valid(
+                Equals(Select(Store(a, self.i, self.j), self.i), self.j),
+                solver_name="msat",
+            )
+        )
 
     @skipIfSolverNotAvailable("msat")
     def test_fnode_api_is_equivalent(self):
         f = And(Or(self.x, self.y), LT(self.i, self.j), GT(self.r, Real(1)))
-        self.assertEqual(f.get_free_variables(),
-                         frozenset([self.x, self.y, self.i, self.j, self.r]))
+        self.assertEqual(
+            f.get_free_variables(), frozenset([self.x, self.y, self.i, self.j, self.r])
+        )
         self.assertEquivalent(f, f.simplify())
         g = f.substitute({self.i: Int(1), self.x: TRUE()})
         self.assertEquivalent(g, And(LT(Int(1), self.j), GT(self.r, Real(1))))
