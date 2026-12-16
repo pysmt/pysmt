@@ -187,6 +187,10 @@ The following changes affect users upgrading from 0.10:
 
 **Bugfix**:
 
+* cvc5: conversions of terms over custom sorts use the same cvc5 uninterpreted
+  sort for each custom type instead of creating a new one on every conversion,
+  which made function applications over custom sorts fail (#917).
+
 * ``SmtLibScript`` serializes ``declare-const`` commands as
   ``(declare-const x Int)`` instead of ``(declare-const x () Int)`` (#736).
 

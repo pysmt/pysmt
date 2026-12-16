@@ -248,6 +248,7 @@ class CVC5Converter(Converter, DagWalker):
         self.parent_solver = parent_solver
 
         self.declared_vars: dict[str | FNode, Any] = {}
+        self._custom_sorts: dict[PySMTType, cvc5.Sort] = {}
         self.mgr = environment.formula_manager
         self._get_type = environment.stc.get_type
         return
@@ -598,7 +599,11 @@ class CVC5Converter(Converter, DagWalker):
         elif tp.is_string_type():
             return self.cvc5_tm.getStringSort()
         elif tp.is_custom_type():
-            return self.cvc5_tm.mkUninterpretedSort(str(tp))
+            sort = self._custom_sorts.get(tp)
+            if sort is None:
+                sort = self.cvc5_tm.mkUninterpretedSort(str(tp))
+                self._custom_sorts[tp] = sort
+            return sort
         else:
             raise NotImplementedError(f"Unsupported type: {tp}")
 

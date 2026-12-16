@@ -58,7 +58,7 @@ from pysmt.shortcuts import (
     is_sat,
     is_valid,
 )
-from pysmt.typing import BOOL, REAL, FunctionType
+from pysmt.typing import BOOL, REAL, FunctionType, Type
 from tests import TestCase, main, skipIfNoSolverForLogic, skipIfSolverNotAvailable
 from tests.examples import get_example_formulae
 
@@ -263,6 +263,13 @@ class TestBasic(TestCase):
             except NoSolverAvailableError:
                 # Logic is not supported by CVC
                 pass
+
+    @skipIfSolverNotAvailable("cvc5")
+    def test_cvc5_custom_sort_function(self):
+        U = Type("U")
+        f = Symbol("f", FunctionType(U, [U]))
+        c = Symbol("c", U)
+        self.assertSat(Equals(Function(f, [c]), c), solver_name="cvc5")
 
     @skipIfSolverNotAvailable("yices")
     def test_examples_yices(self):
