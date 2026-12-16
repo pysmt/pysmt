@@ -204,6 +204,10 @@ The following changes affect users upgrading from 0.10:
   Reals. The output used to be ill-sorted and rejected by other
   SMT-LIB tools (#838).
 
+* The SMT-LIB parser gives priority to a declared symbol over a built-in
+  operator with the same name, so a function such as ``|<->|`` is parsed as
+  declared instead of being treated as ``<->`` (#701).
+
 * The CNF conversion returns an unsatisfiable CNF when all the literals
   of a clause are ``FALSE``. The clause used to be dropped, so ``cnf()``
   could turn an unsatisfiable formula into a satisfiable one (#910).

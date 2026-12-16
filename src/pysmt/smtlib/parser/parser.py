@@ -975,7 +975,7 @@ class SmtLibParser:
                     while tk == "(":
                         stack.append([])
                         tk = tokens.consume()
-                    if tk in self.interpreted:
+                    if tk in self.interpreted and self.cache.get(tk) is None:
                         fun = self.interpreted[tk]
                         fun(stack, tokens, tk)
                     else:
