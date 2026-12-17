@@ -17,22 +17,9 @@
 #
 """Native nodes: FNodes whose only representation is a solver term.
 
-This is a prototype. Only MathSAT is supported.
+This is a prototype. Only MathSAT is supported. The environment is
+pysmt.environment.NativeEnvironment: it lives there because the default
+environment, created when pysmt.environment is imported, can be native.
 """
 
 from __future__ import annotations
-
-from pysmt.environment import Environment
-from pysmt.exceptions import PysmtValueError
-
-
-class NativeEnvironment(Environment):
-    """An Environment whose FormulaManager builds solver-native nodes."""
-
-    def __init__(self, solver: str = "msat"):
-        if solver != "msat":
-            raise PysmtValueError("Native nodes are only available for 'msat'")
-        from pysmt.native.msat import MSatFormulaManager
-
-        self.FormulaManagerClass = MSatFormulaManager
-        Environment.__init__(self)

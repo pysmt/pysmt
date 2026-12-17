@@ -17,9 +17,12 @@
 #
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from io import StringIO
 
-from pysmt.environment import get_env, pop_env, push_env
+from pysmt.environment import NativeEnvironment, get_env, pop_env, push_env
 from pysmt.exceptions import PysmtTypeError
 from pysmt.shortcuts import (
     BV,
@@ -64,8 +67,6 @@ from tests import TestCase, main, skipIfSolverNotAvailable
 
 class TestNativeMSat(TestCase):
     def setUp(self):
-        from pysmt.native import NativeEnvironment
-
         # Build first: if it raises, the environment stack is left intact
         env = NativeEnvironment("msat")
         pop_env()
@@ -249,6 +250,22 @@ class TestNativeMSat(TestCase):
         self.assertTrue(itp in self.env.formula_manager)
         self.assertTrue(is_valid(Implies(a, itp), solver_name="msat"))
         self.assertFalse(is_sat(And(itp, b), solver_name="msat"))
+
+
+class TestNativeImport(TestCase):
+    @skipIfSolverNotAvailable("msat")
+    def test_import_first_with_pysmt_native(self):
+        # A fresh process whose first import is pysmt.native used to hit a cycle
+        code = (
+            "import pysmt.native\n"
+            "from pysmt.environment import NativeEnvironment, get_env\n"
+            "assert type(get_env()) is NativeEnvironment\n"
+        )
+        env = dict(os.environ, PYSMT_NATIVE="msat")
+        res = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
 
 
 if __name__ == "__main__":

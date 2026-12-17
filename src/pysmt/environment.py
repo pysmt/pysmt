@@ -33,6 +33,7 @@ import pysmt.simplifier
 import pysmt.substituter
 import pysmt.type_checker
 import pysmt.typing
+from pysmt.exceptions import PysmtValueError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -223,6 +224,19 @@ class Environment:
 
 # EOC Environment
 
+
+class NativeEnvironment(Environment):
+    """An Environment whose FormulaManager builds solver-native nodes."""
+
+    def __init__(self, solver: str = "msat"):
+        if solver != "msat":
+            raise PysmtValueError("Native nodes are only available for 'msat'")
+        from pysmt.native.msat import MSatFormulaManager
+
+        self.FormulaManagerClass = MSatFormulaManager
+        Environment.__init__(self)
+
+
 #### GLOBAL ENVIRONMENTS STACKS ####
 ENVIRONMENTS_STACK: list[Environment] = []
 
@@ -236,8 +250,6 @@ def _new_env() -> Environment:
     """Creates the default Environment (a native one if PYSMT_NATIVE is set)."""
     native = os.environ.get("PYSMT_NATIVE")
     if native:
-        from pysmt.native import NativeEnvironment
-
         return NativeEnvironment(native)
     return Environment()
 
