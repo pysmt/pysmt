@@ -225,11 +225,21 @@ class BddSolver(Solver):
                 current_state, var_array, len(var_array)
             )
             minterm = next(repycudd.ForeachCubeIterator(self.ddmanager, minterm_set))
+            # Restrict the model to the variables that actually occur in the
+            # asserted formulae. The converter keeps a declaration for every
+            # symbol it ever converted, so it may hold variables the formula
+            # no longer depends on -- e.g. a quantifier variable abstracted
+            # away by quantifier elimination. Those are unconstrained and must
+            # not be reported. See
+            # https://github.com/pysmt/pysmt/issues/823
+            relevant_vars: set[FNode] = set()
+            for expr, _ in self.assertions_stack:
+                relevant_vars |= self.environment.fvo.get_free_variables(expr)
             assignment = {}
             for i, node in enumerate(var_array):
-                value = self.mgr.Bool(minterm[i] == 1)
                 key = self.converter.idx2var[node.NodeReadIndex()]
-                assignment[key] = value
+                if key in relevant_vars:
+                    assignment[key] = self.mgr.Bool(minterm[i] == 1)
 
             self.latest_model = EagerModel(
                 assignment=assignment, environment=self.environment
