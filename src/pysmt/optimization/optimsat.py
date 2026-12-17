@@ -55,7 +55,7 @@ class OptiMSATEnv(MSatEnv):
     def __init__(self, msat_config=None):
         MSatEnv.__init__(self, msat_config=msat_config)
 
-    def _do_create_env(self, msat_config=None, msat_env: None = None):
+    def _do_create_env(self, msat_config=None, msat_env=None):
         return self._msat_lib.msat_create_opt_env(msat_config, msat_env)
 
 
