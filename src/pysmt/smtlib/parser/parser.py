@@ -815,7 +815,17 @@ class SmtLibParser:
                         res = mgr.Real(frac)
 
                 except ValueError:
-                    raise PysmtSyntaxError(f"Unknown symbol '{token}'") from None
+                    named = self.cache.annotations.all_annotated_formulae(
+                        "named", token
+                    )
+                    if len(named) == 1:
+                        res = next(iter(named))
+                    elif len(named) > 1:
+                        raise PysmtSyntaxError(
+                            f"Multiple assertions named '{token}'"
+                        ) from None
+                    else:
+                        raise PysmtSyntaxError(f"Unknown symbol '{token}'") from None
             self.cache.bind(token, res)
         return res
 

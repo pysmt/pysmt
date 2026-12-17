@@ -235,6 +235,17 @@ class TestSMTParseExamples(TestCase):
             with self.assertRaisesRegex(PysmtSyntaxError, f"Unknown symbol '{symbol}'"):
                 SmtLibParser().get_script(StringIO(txt))
 
+    def test_named_assertion_in_check_sat_assuming(self):
+        txt = """(declare-fun p () Bool)
+(assert (! p :named a1))
+(check-sat-assuming (a1 (not a1)))"""
+        script = SmtLibParser().get_script(StringIO(txt))
+        asserted = script.get_last_formula()
+        cmd = list(script)[-1]
+        self.assertEqual(cmd.name, "check-sat-assuming")
+        self.assertEqual(cmd.args[0], asserted)
+        self.assertEqual(cmd.args[1], get_env().formula_manager.Not(asserted))
+
     def test_incomplete_stream(self):
         txt = """
         (declare-fun A () Bool)
