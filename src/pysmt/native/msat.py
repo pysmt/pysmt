@@ -96,6 +96,107 @@ _BV_AMOUNT = {
 }
 
 
+def _fold(make: Any, unit: Any) -> Any:
+    """An n-ary maker that folds make from the first argument."""
+
+    def f(e: Any, t: list[Any], p: Any, ty: Any) -> Any:
+        if not t:
+            return unit(e)
+        r = t[0]
+        for x in t[1:]:
+            r = make(e, r, x)
+        return r
+
+    return f
+
+
+def _ite(e: Any, t: list[Any], p: Any, ty: Any) -> Any:
+    c, a, b = t
+    if ty.is_bool_type():
+        # Same terms as MSatConverter.walk_ite, without building pysmt nodes
+        th = _lib.msat_make_or(e, _lib.msat_make_not(e, c), a)
+        nc = _lib.msat_make_not(e, c)
+        el = _lib.msat_make_or(e, _lib.msat_make_not(e, nc), b)
+        return _lib.msat_make_and(e, th, el)
+    return _lib.msat_make_term_ite(e, c, a, b)
+
+
+def _binary(make: Any) -> Any:
+    return lambda e, t, p, ty: make(e, t[0], t[1])
+
+
+def _unary(make: Any) -> Any:
+    return lambda e, t, p, ty: make(e, t[0])
+
+
+def _stepped(make: Any) -> Any:
+    # Extend and rotate: the step is payload[1]
+    return lambda e, t, p, ty: make(e, p[1], t[0])
+
+
+# node type -> maker(env, arg terms, payload, pysmt type), as MSatConverter.walk_*
+# would build it. Node types missing here go through MSatConverter.
+_MAKE: dict[int, Any] = {
+    op.AND: _fold(_lib.msat_make_and, _lib.msat_make_true),
+    op.OR: _fold(_lib.msat_make_or, _lib.msat_make_false),
+    op.NOT: _unary(_lib.msat_make_not),
+    op.IMPLIES: lambda e, t, p, ty: _lib.msat_make_or(
+        e, _lib.msat_make_not(e, t[0]), t[1]
+    ),
+    op.IFF: _binary(_lib.msat_make_iff),
+    op.EQUALS: _binary(_lib.msat_make_equal),
+    op.LE: _binary(_lib.msat_make_leq),
+    op.LT: lambda e, t, p, ty: _lib.msat_make_not(e, _lib.msat_make_leq(e, t[1], t[0])),
+    op.ITE: _ite,
+    op.PLUS: _fold(_lib.msat_make_plus, lambda e: _lib.msat_make_number(e, "0")),
+    op.TIMES: _fold(_lib.msat_make_times, lambda e: _lib.msat_make_number(e, "1")),
+    op.MINUS: lambda e, t, p, ty: _lib.msat_make_plus(
+        e, t[0], _lib.msat_make_times(e, _lib.msat_make_number(e, "-1"), t[1])
+    ),
+    op.TOREAL: lambda e, t, p, ty: t[0],
+    op.INT_CONSTANT: lambda e, t, p, ty: _lib.msat_make_number(e, str(p)),
+    op.REAL_CONSTANT: lambda e, t, p, ty: _lib.msat_make_number(
+        e, f"{p.numerator}/{p.denominator}"
+    ),
+    op.BV_CONSTANT: lambda e, t, p, ty: _lib.msat_make_bv_number(
+        e, str(p[0]), p[1], 10
+    ),
+    op.BV_EXTRACT: lambda e, t, p, ty: _lib.msat_make_bv_extract(e, p[2], p[1], t[0]),
+    op.BV_ZEXT: _stepped(_lib.msat_make_bv_zext),
+    op.BV_SEXT: _stepped(_lib.msat_make_bv_sext),
+    op.BV_ROL: _stepped(_lib.msat_make_bv_rol),
+    op.BV_ROR: _stepped(_lib.msat_make_bv_ror),
+    op.BV_NOT: _unary(_lib.msat_make_bv_not),
+    op.BV_NEG: _unary(_lib.msat_make_bv_neg),
+    op.ARRAY_STORE: lambda e, t, p, ty: _lib.msat_make_array_write(e, t[0], t[1], t[2]),
+    **{
+        k: _binary(f)
+        for k, f in (
+            (op.BV_ULT, _lib.msat_make_bv_ult),
+            (op.BV_ULE, _lib.msat_make_bv_uleq),
+            (op.BV_SLT, _lib.msat_make_bv_slt),
+            (op.BV_SLE, _lib.msat_make_bv_sleq),
+            (op.BV_CONCAT, _lib.msat_make_bv_concat),
+            (op.BV_OR, _lib.msat_make_bv_or),
+            (op.BV_AND, _lib.msat_make_bv_and),
+            (op.BV_XOR, _lib.msat_make_bv_xor),
+            (op.BV_ADD, _lib.msat_make_bv_plus),
+            (op.BV_SUB, _lib.msat_make_bv_minus),
+            (op.BV_MUL, _lib.msat_make_bv_times),
+            (op.BV_UDIV, _lib.msat_make_bv_udiv),
+            (op.BV_UREM, _lib.msat_make_bv_urem),
+            (op.BV_LSHL, _lib.msat_make_bv_lshl),
+            (op.BV_LSHR, _lib.msat_make_bv_lshr),
+            (op.BV_COMP, _lib.msat_make_bv_comp),
+            (op.BV_SDIV, _lib.msat_make_bv_sdiv),
+            (op.BV_SREM, _lib.msat_make_bv_srem),
+            (op.BV_ASHR, _lib.msat_make_bv_ashr),
+            (op.ARRAY_SELECT, _lib.msat_make_array_read),
+        )
+    },
+}
+
+
 class MSatFNode(FNode):
     """An FNode whose only state is a MathSAT term (or decl).
 
@@ -171,7 +272,10 @@ class MSatFormulaManager(FormulaManager):
         ty, arg_types = self._check_type(tmp, args)
         e = self.msat_root()
         terms = [a._term for a in args]  # type: ignore[attr-defined]
-        if node_type == op.FUNCTION:
+        make = _MAKE.get(node_type)
+        if make is not None:
+            term = make(e, terms, payload, ty)
+        elif node_type == op.FUNCTION:
             if any(t.is_bool_type() for t in arg_types):
                 raise NotImplementedError(
                     "MathSAT does not support UF with Bool arguments"
@@ -189,12 +293,15 @@ class MSatFormulaManager(FormulaManager):
                 del stc.memoization[tmp]
         if _lib.MSAT_ERROR_TERM(term):
             raise PysmtTypeError(_lib.msat_last_error_message(e))
-        return self._wrap(term, as_real=(ty == types.REAL and self._is_int(term)))
+        as_real = ty == types.REAL and self._is_int(term)
+        return self._wrap_built(term, ty, as_real)
 
     def _check_type(self, tmp: FNode, args: tuple[FNode, ...]):
         """Type-checks one level of tmp, without memoizing tmp."""
         stc = self.env.stc
-        arg_types = [stc.get_type(a) for a in args]
+        memo = stc.memoization
+        # _wrap memoizes the type of every node, so get_type's walk is not needed
+        arg_types = [memo.get(a) or stc.get_type(a) for a in args]
         ty = type(stc).super(stc, tmp, args=arg_types)
         if ty is None:
             raise PysmtTypeError(
@@ -239,6 +346,19 @@ class MSatFormulaManager(FormulaManager):
             self.env.stc.memoization[n] = (
                 types.REAL if as_real else self._to_type(_lib.msat_term_get_type(term))
             )
+        return n
+
+    def _wrap_built(self, term: Any, ty: types.PySMTType, as_real: bool) -> MSatFNode:
+        """_wrap for a term create_node built, whose pysmt type is ty.
+
+        Such a term is never a bare function symbol, so the decl check is skipped.
+        """
+        key = ("r" if as_real else "t", _lib.msat_term_id(term))
+        n = self._nodes.get(key)
+        if n is None:
+            n = MSatFNode(self, term, None, 2 * key[1] + int(as_real), as_real)
+            self._nodes[key] = n
+            self.env.stc.memoization[n] = ty
         return n
 
     def _is_int(self, term: Any) -> bool:
