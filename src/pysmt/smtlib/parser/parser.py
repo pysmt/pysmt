@@ -771,7 +771,12 @@ class SmtLibParser:
                 typename=type_name, template=name + "%d"
             )
 
-    def atom(self, token: str, mgr: FormulaManager) -> FNode:
+    def atom(
+        self,
+        token: str,
+        mgr: FormulaManager,
+        pos_info: tuple[int, int] | None = None,
+    ) -> FNode:
         """
         Given a token and a FormulaManager, returns the pysmt representation of
         the token
@@ -822,10 +827,12 @@ class SmtLibParser:
                         res = next(iter(named))
                     elif len(named) > 1:
                         raise PysmtSyntaxError(
-                            f"Multiple assertions named '{token}'"
+                            f"Multiple assertions named '{token}'", pos_info
                         ) from None
                     else:
-                        raise PysmtSyntaxError(f"Unknown symbol '{token}'") from None
+                        raise PysmtSyntaxError(
+                            f"Unknown symbol '{token}'", pos_info
+                        ) from None
             self.cache.bind(token, res)
         return res
 
@@ -932,6 +939,17 @@ class SmtLibParser:
         term = self.get_expression(tokens)
         assert isinstance(term, FNode)
 
+        def add_annotation(keyword: str, value: str | None) -> None:
+            if (
+                keyword == "named"
+                and value is not None
+                and self.cache.annotations.all_annotated_formulae("named", value)
+            ):
+                raise PysmtSyntaxError(
+                    f"Multiple assertions named '{value}'", tokens.pos_info
+                )
+            self.cache.annotations.add(term, keyword, value)
+
         tk = tokens.consume()
         while tk != ")":
             if not tk.startswith(":"):
@@ -946,7 +964,7 @@ class SmtLibParser:
             if tk.startswith(":") or tk == ")":
                 # another annotation keyword instead of a value of the previous annotation
                 # add previous annotation with None value and continue to next iteration
-                self.cache.annotations.add(term, keyword, value)
+                add_annotation(keyword, value)
                 continue
             if tk == "(":
                 counter = 1
@@ -962,7 +980,7 @@ class SmtLibParser:
             else:
                 value = tk
             tk = tokens.consume()
-            self.cache.annotations.add(term, keyword, value)
+            add_annotation(keyword, value)
 
         assert len(stack[-1]) == 0
         # re-add the ")" to the tokenizer because we consumed it, but
@@ -988,7 +1006,7 @@ class SmtLibParser:
                         fun = self.interpreted[tk]
                         fun(stack, tokens, tk)
                     else:
-                        stack[-1].append(self.atom(tk, mgr))
+                        stack[-1].append(self.atom(tk, mgr, tokens.pos_info))
 
                 elif tk == ")":
                     try:
@@ -1015,9 +1033,9 @@ class SmtLibParser:
 
                 else:
                     try:
-                        stack[-1].append(self.atom(tk, mgr))
+                        stack[-1].append(self.atom(tk, mgr, tokens.pos_info))
                     except IndexError:
-                        return self.atom(tk, mgr)
+                        return self.atom(tk, mgr, tokens.pos_info)
         except StopIteration:
             # No more data when trying to consume tokens
             return None
@@ -1295,17 +1313,17 @@ class SmtLibParser:
         return res
 
     def parse_expr_list(self, tokens: Tokenizer, command: str) -> list[FNode | str]:
-        """Parses a list of expressions form the tokens"""
+        """Parses a list of expressions from the tokens"""
         self.consume_opening(tokens, command)
         res: list[FNode | str] = []
         while True:
-            try:
-                current = cast(
-                    "FNode | str", assert_not_none(self.get_expression(tokens))
-                )
-                res.append(current)
-            except PysmtSyntaxError:
+            current = tokens.consume(f"Unexpected end of stream in {command} command.")
+            if current == ")":
                 return res
+            tokens.add_extra_token(current)
+            res.append(
+                cast("FNode | str", assert_not_none(self.get_expression(tokens)))
+            )
 
     def consume_opening(self, tokens: Tokenizer, command: str):
         """Consumes a single '('"""

@@ -246,6 +246,42 @@ class TestSMTParseExamples(TestCase):
         self.assertEqual(cmd.args[0], asserted)
         self.assertEqual(cmd.args[1], get_env().formula_manager.Not(asserted))
 
+    def test_named_assertion_errors(self):
+        cases = [
+            (
+                """(declare-fun p () Bool)
+(check-sat-assuming (u))""",
+                "Unknown symbol 'u'",
+            ),
+            (
+                """(declare-fun p () Bool)
+(assert (! p :named a1))
+(check-sat-assuming (a1 nope))""",
+                "Unknown symbol 'nope'",
+            ),
+            (
+                """(declare-fun x () Int)
+(get-value (u))""",
+                "Unknown symbol 'u'",
+            ),
+            (
+                """(declare-fun p () Bool)
+(assert (! p :named a1))
+(assert (! (not p) :named a1))""",
+                "Multiple assertions named 'a1'",
+            ),
+            (
+                """(declare-fun p () Bool)
+(assert (! p :named a1))
+(assert (! p :named a1))
+(check-sat-assuming (a1))""",
+                "Multiple assertions named 'a1'",
+            ),
+        ]
+        for txt, message in cases:
+            with self.assertRaisesRegex(PysmtSyntaxError, message):
+                SmtLibParser().get_script(StringIO(txt))
+
     def test_incomplete_stream(self):
         txt = """
         (declare-fun A () Bool)
