@@ -398,6 +398,7 @@ class SmtLibParser:
         # Placeholders for fields filled by self._reset
         self.cache: SmtLibExecutionCache
         self.logic: Logic | None = None
+        self._named_assertions: list[dict[str, FNode]]
         self._reset()
 
         mgr = self.env.formula_manager
@@ -572,8 +573,16 @@ class SmtLibParser:
         """Resets the parser to the initial state"""
         self.cache = SmtLibExecutionCache(self.env)
         self.logic = None
+        self._named_assertions = [{}]
         mgr = self.env.formula_manager
         self.cache.update({"false": mgr.FALSE(), "true": mgr.TRUE()})
+
+    def _lookup_named_assertion(self, name: str) -> FNode | None:
+        """Returns the active named assertion with the given name"""
+        for scope in reversed(self._named_assertions):
+            if name in scope:
+                return scope[name]
+        return None
 
     def _minus_or_uminus(self, *args) -> FNode:
         """Utility function that handles unary and n-ary minus"""
@@ -820,19 +829,13 @@ class SmtLibParser:
                         res = mgr.Real(frac)
 
                 except ValueError:
-                    named = self.cache.annotations.all_annotated_formulae(
-                        "named", token
-                    )
-                    if len(named) == 1:
-                        res = next(iter(named))
-                    elif len(named) > 1:
-                        raise PysmtSyntaxError(
-                            f"Multiple assertions named '{token}'", pos_info
-                        ) from None
-                    else:
-                        raise PysmtSyntaxError(
-                            f"Unknown symbol '{token}'", pos_info
-                        ) from None
+                    named = self._lookup_named_assertion(token)
+                    if named is not None:
+                        # Named assertions are scoped; resolve them on each use.
+                        return named
+                    raise PysmtSyntaxError(
+                        f"Unknown symbol '{token}'", pos_info
+                    ) from None
             self.cache.bind(token, res)
         return res
 
@@ -940,14 +943,12 @@ class SmtLibParser:
         assert isinstance(term, FNode)
 
         def add_annotation(keyword: str, value: str | None) -> None:
-            if (
-                keyword == "named"
-                and value is not None
-                and self.cache.annotations.all_annotated_formulae("named", value)
-            ):
-                raise PysmtSyntaxError(
-                    f"Multiple assertions named '{value}'", tokens.pos_info
-                )
+            if keyword == "named" and value is not None:
+                if self._lookup_named_assertion(value) is not None:
+                    raise PysmtSyntaxError(
+                        f"Multiple assertions named '{value}'", tokens.pos_info
+                    )
+                self._named_assertions[-1][value] = term
             self.cache.annotations.add(term, keyword, value)
 
         tk = tokens.consume()
@@ -1461,6 +1462,7 @@ class SmtLibParser:
         levels = 1
         if len(elements) > 0:
             levels = int(elements[0])
+        self._named_assertions.extend({} for _ in range(levels))
         return SmtLibCommand(current, [levels])
 
     def _cmd_pop(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
@@ -1469,6 +1471,9 @@ class SmtLibParser:
         levels = 1
         if len(elements) > 0:
             levels = int(elements[0])
+        for _ in range(levels):
+            if len(self._named_assertions) > 1:
+                self._named_assertions.pop()
         return SmtLibCommand(current, [levels])
 
     def _cmd_exit(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
@@ -1733,11 +1738,13 @@ class SmtLibParser:
     def _cmd_reset(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
         """(reset)"""
         self.parse_atoms(tokens, current, 0)
+        self._named_assertions = [{}]
         return SmtLibCommand(current, [])
 
     def _cmd_reset_assertions(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
         """(reset-assertions)"""
         self.parse_atoms(tokens, current, 0)
+        self._named_assertions = [{}]
         return SmtLibCommand(current, [])
 
     def _cmd_load_objective_model(

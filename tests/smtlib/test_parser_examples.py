@@ -246,6 +246,62 @@ class TestSMTParseExamples(TestCase):
         self.assertEqual(cmd.args[0], asserted)
         self.assertEqual(cmd.args[1], get_env().formula_manager.Not(asserted))
 
+    def test_named_assertion_scopes(self):
+        txt = """(declare-fun p () Bool)
+(push 1)
+(assert (! p :named a1))
+(check-sat-assuming (a1))
+(pop 1)
+(assert (! (not p) :named a1))
+(check-sat-assuming (a1))"""
+        commands = list(SmtLibParser().get_script(StringIO(txt)))
+        asserts = [cmd.args[0] for cmd in commands if cmd.name == ASSERT]
+        assuming = [cmd for cmd in commands if cmd.name == "check-sat-assuming"]
+        self.assertEqual(len(asserts), 2)
+        self.assertEqual(assuming[0].args[0], asserts[0])
+        self.assertEqual(assuming[1].args[0], asserts[1])
+
+        for txt in [
+            """(declare-fun p () Bool)
+(assert (! p :named a1))
+(reset)
+(declare-fun p () Bool)
+(assert (! (not p) :named a1))""",
+            """(declare-fun p () Bool)
+(assert (! p :named a1))
+(reset-assertions)
+(assert (! (not p) :named a1))""",
+        ]:
+            SmtLibParser().get_script(StringIO(txt))
+
+        error_cases = [
+            (
+                """(declare-fun p () Bool)
+(assert (! p :named a1))
+(push 1)
+(assert (! (not p) :named a1))""",
+                "Multiple assertions named 'a1'",
+            ),
+            (
+                """(declare-fun p () Bool)
+(push 1)
+(assert (! p :named a1))
+(pop 1)
+(check-sat-assuming (a1))""",
+                "Unknown symbol 'a1'",
+            ),
+            (
+                """(declare-fun p () Bool)
+(assert (! p :named a1))
+(reset)
+(check-sat-assuming (a1))""",
+                "Unknown symbol 'a1'",
+            ),
+        ]
+        for txt, message in error_cases:
+            with self.assertRaisesRegex(PysmtSyntaxError, message):
+                SmtLibParser().get_script(StringIO(txt))
+
     def test_named_assertion_errors(self):
         cases = [
             (
