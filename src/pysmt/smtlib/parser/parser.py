@@ -398,6 +398,7 @@ class SmtLibParser:
         # Placeholders for fields filled by self._reset
         self.cache: SmtLibExecutionCache
         self.logic: Logic | None = None
+        self._named_assertions: list[dict[str, FNode]]
         self._reset()
 
         mgr = self.env.formula_manager
@@ -572,8 +573,16 @@ class SmtLibParser:
         """Resets the parser to the initial state"""
         self.cache = SmtLibExecutionCache(self.env)
         self.logic = None
+        self._named_assertions = [{}]
         mgr = self.env.formula_manager
         self.cache.update({"false": mgr.FALSE(), "true": mgr.TRUE()})
+
+    def _lookup_named_assertion(self, name: str) -> FNode | None:
+        """Returns the active named assertion with the given name"""
+        for scope in reversed(self._named_assertions):
+            if name in scope:
+                return scope[name]
+        return None
 
     def _minus_or_uminus(self, *args) -> FNode:
         """Utility function that handles unary and n-ary minus"""
@@ -771,7 +780,12 @@ class SmtLibParser:
                 typename=type_name, template=name + "%d"
             )
 
-    def atom(self, token: str, mgr: FormulaManager) -> FNode:
+    def atom(
+        self,
+        token: str,
+        mgr: FormulaManager,
+        pos_info: tuple[int, int] | None = None,
+    ) -> FNode:
         """
         Given a token and a FormulaManager, returns the pysmt representation of
         the token
@@ -798,7 +812,7 @@ class SmtLibParser:
                 val = val.replace('""', '"')
                 res = mgr.String(val)
             else:
-                # it could be a number or a string
+                # it could be a number or an undeclared symbol
                 try:
                     frac = Fraction(token)
                     if frac.denominator == 1:
@@ -815,8 +829,13 @@ class SmtLibParser:
                         res = mgr.Real(frac)
 
                 except ValueError:
-                    # a string constant
-                    res = mgr.String(token)
+                    named = self._lookup_named_assertion(token)
+                    if named is not None:
+                        # Named assertions are scoped; resolve them on each use.
+                        return named
+                    raise PysmtSyntaxError(
+                        f"Unknown symbol '{token}'", pos_info
+                    ) from None
             self.cache.bind(token, res)
         return res
 
@@ -923,6 +942,15 @@ class SmtLibParser:
         term = self.get_expression(tokens)
         assert isinstance(term, FNode)
 
+        def add_annotation(keyword: str, value: str | None) -> None:
+            if keyword == "named" and value is not None:
+                if self._lookup_named_assertion(value) is not None:
+                    raise PysmtSyntaxError(
+                        f"Multiple assertions named '{value}'", tokens.pos_info
+                    )
+                self._named_assertions[-1][value] = term
+            self.cache.annotations.add(term, keyword, value)
+
         tk = tokens.consume()
         while tk != ")":
             if not tk.startswith(":"):
@@ -937,7 +965,7 @@ class SmtLibParser:
             if tk.startswith(":") or tk == ")":
                 # another annotation keyword instead of a value of the previous annotation
                 # add previous annotation with None value and continue to next iteration
-                self.cache.annotations.add(term, keyword, value)
+                add_annotation(keyword, value)
                 continue
             if tk == "(":
                 counter = 1
@@ -953,7 +981,7 @@ class SmtLibParser:
             else:
                 value = tk
             tk = tokens.consume()
-            self.cache.annotations.add(term, keyword, value)
+            add_annotation(keyword, value)
 
         assert len(stack[-1]) == 0
         # re-add the ")" to the tokenizer because we consumed it, but
@@ -979,7 +1007,7 @@ class SmtLibParser:
                         fun = self.interpreted[tk]
                         fun(stack, tokens, tk)
                     else:
-                        stack[-1].append(self.atom(tk, mgr))
+                        stack[-1].append(self.atom(tk, mgr, tokens.pos_info))
 
                 elif tk == ")":
                     try:
@@ -1006,9 +1034,9 @@ class SmtLibParser:
 
                 else:
                     try:
-                        stack[-1].append(self.atom(tk, mgr))
+                        stack[-1].append(self.atom(tk, mgr, tokens.pos_info))
                     except IndexError:
-                        return self.atom(tk, mgr)
+                        return self.atom(tk, mgr, tokens.pos_info)
         except StopIteration:
             # No more data when trying to consume tokens
             return None
@@ -1286,17 +1314,17 @@ class SmtLibParser:
         return res
 
     def parse_expr_list(self, tokens: Tokenizer, command: str) -> list[FNode | str]:
-        """Parses a list of expressions form the tokens"""
+        """Parses a list of expressions from the tokens"""
         self.consume_opening(tokens, command)
         res: list[FNode | str] = []
         while True:
-            try:
-                current = cast(
-                    "FNode | str", assert_not_none(self.get_expression(tokens))
-                )
-                res.append(current)
-            except PysmtSyntaxError:
+            current = tokens.consume(f"Unexpected end of stream in {command} command.")
+            if current == ")":
                 return res
+            tokens.add_extra_token(current)
+            res.append(
+                cast("FNode | str", assert_not_none(self.get_expression(tokens)))
+            )
 
     def consume_opening(self, tokens: Tokenizer, command: str):
         """Consumes a single '('"""
@@ -1434,6 +1462,7 @@ class SmtLibParser:
         levels = 1
         if len(elements) > 0:
             levels = int(elements[0])
+        self._named_assertions.extend({} for _ in range(levels))
         return SmtLibCommand(current, [levels])
 
     def _cmd_pop(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
@@ -1442,6 +1471,9 @@ class SmtLibParser:
         levels = 1
         if len(elements) > 0:
             levels = int(elements[0])
+        for _ in range(levels):
+            if len(self._named_assertions) > 1:
+                self._named_assertions.pop()
         return SmtLibCommand(current, [levels])
 
     def _cmd_exit(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
@@ -1706,11 +1738,13 @@ class SmtLibParser:
     def _cmd_reset(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
         """(reset)"""
         self.parse_atoms(tokens, current, 0)
+        self._named_assertions = [{}]
         return SmtLibCommand(current, [])
 
     def _cmd_reset_assertions(self, current: str, tokens: Tokenizer) -> SmtLibCommand:
         """(reset-assertions)"""
         self.parse_atoms(tokens, current, 0)
+        self._named_assertions = [{}]
         return SmtLibCommand(current, [])
 
     def _cmd_load_objective_model(

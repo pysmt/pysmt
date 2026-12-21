@@ -365,6 +365,7 @@ DEMO_SMTSCRIPT = [
     "(define-fun h ((a Int)) Int a)",
     "(declare-const x Bool)",
     "(declare-const y Int)",
+    "(declare-const z Int)",
     "(assert (= (h y) y))",
     "(assert (= (f x) x))",
     "(check-sat)",
