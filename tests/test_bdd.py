@@ -19,7 +19,18 @@ from __future__ import annotations
 
 from pysmt.exceptions import PysmtValueError
 from pysmt.logics import BOOL
-from pysmt.shortcuts import And, Bool, Exists, Not, Or, Solver, Symbol, qelim
+from pysmt.shortcuts import (
+    And,
+    Bool,
+    Exists,
+    ForAll,
+    Implies,
+    Not,
+    Or,
+    Solver,
+    Symbol,
+    qelim,
+)
 from tests import TestCase, main, skipIfSolverNotAvailable
 from tests.examples import get_example_formulae
 
@@ -118,6 +129,24 @@ class TestBdd(TestCase):
         f = Exists([self.x], And(self.x, self.y))
         g = qelim(f, solver_name="bdd")
         self.assertEqual(g, self.y)
+
+    @skipIfSolverNotAvailable("bdd")
+    def test_model_excludes_eliminated_variables(self):
+        # Regression test for #823: a variable eliminated by quantifier
+        # elimination must not be reported in the model.
+        # The formula manager is global and shared across tests, so use names
+        # that no other test defines with a different type.
+        a, b, c = Symbol("qe_a"), Symbol("qe_b"), Symbol("qe_c")
+        formula = ForAll([a], Implies(a, And(b, Not(c))))
+        with Solver(name="bdd") as solver:
+            # Quantifier elimination through the BDD converter, as in #823
+            qf = solver.converter.back(solver.converter.convert(formula))
+            solver.add_assertion(qf)
+            self.assertTrue(solver.solve())
+            model = solver.get_model()
+            self.assertEqual({v for v, _ in model}, {b, c})
+            self.assertEqual(model[b], Bool(True))
+            self.assertEqual(model[c], Bool(False))
 
     @skipIfSolverNotAvailable("bdd")
     def test_reordering(self):
