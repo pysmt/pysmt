@@ -99,7 +99,7 @@ bump version:
 
 # Build the HTML documentation into docs/_build/html
 docs:
-    uv run --group docs sphinx-build -b html docs docs/_build/html
+    uv run --isolated --python '>=3.13' --group docs sphinx-build -b html docs docs/_build/html
 
 # Remove build, cache, and tooling artifacts
 clean:
