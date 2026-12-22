@@ -307,9 +307,10 @@ Building Documentation
 pySMT uses `Sphinx <http://www.sphinx-doc.org/en/stable/index.html/>`_
 for documentation. ``just docs`` builds the HTML documentation into
 ``docs/_build/html``. Sphinx comes from the ``docs`` dependency group in
-``pyproject.toml``, which ``uv run --group docs`` installs on demand, so
-it does not need to be installed separately. Read the Docs installs the
-same group (see ``.readthedocs.yaml``).
+``pyproject.toml``, which ``just docs`` installs on demand in a temporary
+environment, so it does not need to be installed separately. The group
+requires Python 3.13 or later, which uv downloads if it is missing. Read
+the Docs installs the same group (see ``.readthedocs.yaml``).
 
 Preparing a Release (Check-List)
 ================================

@@ -33,6 +33,10 @@ dev = [
 ]
 docs = ["sphinx"]
 
+[tool.uv.dependency-groups]
+# Sphinx accepts a docutils with the security fixes only from 9.2, which needs Python 3.13
+docs = { requires-python = ">=3.13" }
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
