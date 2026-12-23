@@ -33,6 +33,7 @@ class TestImports(TestCase):
         "pysmt.solvers",
         "pysmt.optimization",
         "pysmt.cmd",
+        "pysmt.native",
     ]
 
     def test_imports(self):

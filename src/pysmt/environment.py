@@ -23,6 +23,7 @@ FormulaManager, Simplifier, HRSerializer, SimpleTypeChecker.
 
 from __future__ import annotations
 
+import os
 from typing import TYPE_CHECKING, Any
 
 import pysmt.formula
@@ -32,6 +33,7 @@ import pysmt.simplifier
 import pysmt.substituter
 import pysmt.type_checker
 import pysmt.typing
+from pysmt.exceptions import PysmtValueError
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -222,6 +224,19 @@ class Environment:
 
 # EOC Environment
 
+
+class NativeEnvironment(Environment):
+    """An Environment whose FormulaManager builds solver-native nodes."""
+
+    def __init__(self, solver: str = "msat"):
+        if solver != "msat":
+            raise PysmtValueError("Native nodes are only available for 'msat'")
+        from pysmt.native.msat import MSatFormulaManager
+
+        self.FormulaManagerClass = MSatFormulaManager
+        Environment.__init__(self)
+
+
 #### GLOBAL ENVIRONMENTS STACKS ####
 ENVIRONMENTS_STACK: list[Environment] = []
 
@@ -231,10 +246,18 @@ def get_env() -> Environment:
     return ENVIRONMENTS_STACK[-1]
 
 
+def _new_env() -> Environment:
+    """Creates the default Environment (a native one if PYSMT_NATIVE is set)."""
+    native = os.environ.get("PYSMT_NATIVE")
+    if native:
+        return NativeEnvironment(native)
+    return Environment()
+
+
 def push_env(env: Environment | None = None) -> None:
     """Push a env in the stack. If env is None, a new Environment is created."""
     if env is None:
-        env = Environment()
+        env = _new_env()
     ENVIRONMENTS_STACK.append(env)
 
 
