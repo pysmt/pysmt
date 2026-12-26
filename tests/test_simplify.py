@@ -36,6 +36,11 @@ from pysmt.shortcuts import (
     Plus,
     Real,
     Store,
+    StrCharAt,
+    StrIndexOf,
+    String,
+    StrSubstr,
+    StrToInt,
     Symbol,
     Times,
 )
@@ -252,6 +257,59 @@ class TestSimplify(TestCase):
             (2**1100, 2, 2**1099),
         ]:
             f = Div(Int(left), Int(right))
+            self.assertEqual(f.simplify(), Int(expected))
+
+    def test_str_charat(self):
+        s = String("abc")
+        for i, expected in [(-4, ""), (-1, ""), (-2, ""), (0, "a"), (2, "c"), (3, "")]:
+            f = StrCharAt(s, Int(i))
+            self.assertEqual(f.simplify(), String(expected))
+
+    def test_str_indexof(self):
+        s = String("abcab")
+        for t, i, expected in [
+            ("ab", 0, 0),
+            ("ab", 1, 3),
+            ("ab", 4, -1),
+            ("ab", -1, -1),
+            ("ab", -5, -1),
+            ("", 5, 5),
+            ("", 6, -1),
+            ("", -1, -1),
+        ]:
+            f = StrIndexOf(s, String(t), Int(i))
+            self.assertEqual(f.simplify(), Int(expected))
+
+    def test_str_substr(self):
+        s = String("abc")
+        for i, j, expected in [
+            (0, 2, "ab"),
+            (1, 5, "bc"),
+            (3, 1, ""),
+            (0, 0, ""),
+            (0, -1, ""),
+            (2, -1, ""),
+            (-1, 1, ""),
+            (-2, 5, ""),
+            (-3, 2, ""),
+        ]:
+            f = StrSubstr(s, Int(i), Int(j))
+            self.assertEqual(f.simplify(), String(expected))
+
+    def test_str_to_int(self):
+        for s, expected in [
+            ("0", 0),
+            ("12", 12),
+            ("007", 7),
+            ("", -1),
+            ("a", -1),
+            ("-55", -1),
+            ("+5", -1),
+            (" 7", -1),
+            ("1_0", -1),
+            ("\u0663", -1),  # Arabic-indic digit three
+        ]:
+            f = StrToInt(String(s))
             self.assertEqual(f.simplify(), Int(expected))
 
 
