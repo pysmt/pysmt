@@ -945,6 +945,9 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         s, i = args
         if s.is_string_constant() and i.is_int_constant():
             i_value = cast("int", i.constant_value())
+            # A negative index is out of range, not relative to the end
+            if i_value < 0:
+                return self.manager.String("")
             res = cast("str", s.constant_value())[i_value : i_value + 1]
             return self.manager.String(res)
         return self.manager.StrCharAt(s, i)
@@ -964,9 +967,12 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
     ) -> FNode:
         s, t, i = args
         if s.is_string_constant() and t.is_string_constant() and i.is_int_constant():
+            start = cast("int", i.constant_value())
+            # A negative offset is out of range, not relative to the end
+            if start < 0:
+                return self.manager.Int(-1)
             idx = cast("str", s.constant_value()).find(
-                cast("str", t.constant_value()),
-                cast("int", i.constant_value()),
+                cast("str", t.constant_value()), start
             )
             # idx = -1, if t is not found
             return self.manager.Int(idx)
@@ -991,7 +997,11 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         s, i, j = args
         if s.is_string_constant() and i.is_int_constant() and j.is_int_constant():
             start_ = cast("int", i.constant_value())
-            end_ = cast("int", i.constant_value()) + cast("int", j.constant_value())
+            length = cast("int", j.constant_value())
+            # A negative offset is out of range, not relative to the end
+            if start_ < 0 or length <= 0:
+                return self.manager.String("")
+            end_ = start_ + length
             res = cast("str", s.constant_value())[start_:end_]
             return self.manager.String(res)
         return self.manager.StrSubstr(s, i, j)
@@ -1023,10 +1033,12 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
     def walk_str_to_int(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         s = args[0]
         if s.is_string_constant():
-            try:
-                return self.manager.Int(int(s.constant_value()))
-            except ValueError:
-                return self.manager.Int(-1)
+            s_str = cast("str", s.constant_value())
+            # Only the digits 0-9 are allowed. int() also accepts signs,
+            # spaces, underscores and the digits of other scripts.
+            if s_str.isascii() and s_str.isdigit():
+                return self.manager.Int(int(s_str))
+            return self.manager.Int(-1)
         return self.manager.StrToInt(s)
 
     def walk_int_to_str(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:

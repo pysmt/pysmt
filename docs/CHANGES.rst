@@ -223,6 +223,11 @@ The following changes affect users upgrading from 0.10:
   used floats, which gave wrong results above 2**53 and raised
   ``OverflowError`` for very large numerators (#911).
 
+* ``simplify()`` follows SMT-LIB for string constants with a negative
+  index in ``str.at``, ``str.substr`` and ``str.indexof``, which was
+  counted from the end of the string as in Python, and for signs, spaces
+  and underscores in ``str.to_int``, which now gives -1 (#926).
+
 * ``substitute()`` renames the bound variables of a quantifier that occur
   free in the inserted terms, instead of capturing them: replacing ``y``
   with ``x`` in ``Exists x. x != y`` used to give ``Exists x. x != x``
