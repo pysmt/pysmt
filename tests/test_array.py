@@ -23,6 +23,7 @@ from pysmt.exceptions import ConvertExpressionError, PysmtTypeError, PysmtValueE
 from pysmt.logics import QF_AUFBV, QF_AUFLIA, get_logic_by_name
 from pysmt.shortcuts import (
     BV,
+    FALSE,
     TRUE,
     Array,
     Equals,
@@ -37,7 +38,8 @@ from pysmt.shortcuts import (
     get_env,
     simplify,
 )
-from pysmt.typing import ARRAY_INT_INT, BOOL, BV8, INT, REAL, ArrayType
+from pysmt.solvers.eager import EagerModel
+from pysmt.typing import ARRAY_INT_INT, BOOL, BV8, INT, REAL, ArrayType, BVType
 from tests import TestCase, main, skipIfNoSolverForLogic, skipIfSolverNotAvailable
 
 QF_ALIA_CONST = get_logic_by_name("QF_ALIA*")
@@ -182,6 +184,51 @@ class TestArray(TestCase):
 
         with self.assertRaises(PysmtValueError):
             self.assertTrue(ax3.is_constant(value=cast("Any", Real(2))))
+
+    def test_equal_constant_arrays(self):
+        zeros, ones = Array(INT, Int(0)), Array(INT, Int(1))
+        one_five = Array(INT, Int(0), {Int(1): Int(5)})
+        bv1 = BVType(1)
+        b0, b1 = BV(0, 1), BV(1, 1)
+        for l, r, expected in (
+            (zeros, zeros, TRUE()),
+            (zeros, ones, FALSE()),
+            (zeros, one_five, FALSE()),
+            (one_five, Array(INT, Int(0), {Int(1): Int(6)}), FALSE()),
+            (one_five, Array(INT, Int(0), {Int(2): Int(5)}), FALSE()),
+            (Store(zeros, Int(1), Int(5)), one_five, TRUE()),
+            # No index is left for the default value
+            (Array(bv1, b0, {b0: b1, b1: b1}), Array(bv1, b1), TRUE()),
+            (Array(bv1, b0, {b1: b1}), Array(bv1, b1, {b0: b0}), TRUE()),
+            (Array(bv1, b0, {b1: b1}), Array(bv1, b1), FALSE()),
+            (
+                Array(BOOL, Int(0), {TRUE(): Int(1), FALSE(): Int(1)}),
+                Array(BOOL, Int(1)),
+                TRUE(),
+            ),
+            # Nested arrays
+            (Array(INT, zeros), Array(INT, ones), FALSE()),
+            (Array(INT, zeros), Array(INT, zeros, {Int(3): one_five}), FALSE()),
+        ):
+            self.assertEqual(Equals(l, r).simplify(), expected, (l, r))
+            self.assertEqual(Equals(r, l).simplify(), expected, (r, l))
+
+        # Arrays as indexes: these two can be the same index
+        i, j = Array(bv1, b0, {b1: b1}), Array(bv1, b1, {b0: b0})
+        arr = ArrayType(bv1, bv1)
+        f = Equals(Array(arr, Int(0), {i: Int(1)}), Array(arr, Int(0), {j: Int(1)}))
+        self.assertEqual(f.simplify(), f)
+
+    @skipIfSolverNotAvailable("z3")
+    def test_equal_constant_arrays_model(self):
+        a, b = (Symbol(n, ArrayType(INT, INT)) for n in "ab")
+        f = Not(Equals(a, b))
+        with Solver(name="z3") as solver:
+            solver.add_assertion(f)
+            self.assertTrue(solver.solve())
+            model = solver.get_model()
+        self.assertTrue(model.satisfies(f))
+        self.assertEqual(EagerModel(dict(model)).get_value(f), TRUE())
 
     def test_infix(self):
         a = Symbol("a", ARRAY_INT_INT)
