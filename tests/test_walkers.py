@@ -303,6 +303,34 @@ class TestWalkers(TestCase):
             with self.assertRaises(UnsupportedOperatorError):
                 f(x)
 
+    def test_substitute_after_exception(self):
+        x, y, r = Symbol("x"), Symbol("y"), Symbol("r", REAL)
+        for f in (And(x, GT(r, Real(1))), And(GT(r, Real(1)), x)):
+            with self.assertRaises(PysmtTypeError):
+                f.substitute({x: y, r: x})
+            # They do not use x := y, and they do not go on with f
+            for value in (TRUE(), FALSE()):
+                self.assertEqual(Or(x, y).substitute({x: value}), Or(value, y))
+
+    def test_walk_after_interrupt(self):
+        class Interrupted(IdentityDagWalker):
+            interrupt = True
+
+            def walk_not(self, formula, args, **kwargs):
+                if self.interrupt:
+                    raise KeyboardInterrupt
+                return self.mgr.Not(args[0])
+
+        x, y, z = (Symbol(n) for n in "xyz")
+        walker = Interrupted()
+        for f in (And(x, Not(y)), And(Not(z), x)):
+            walker.interrupt = True
+            with self.assertRaises(KeyboardInterrupt):
+                walker.walk(f)
+            walker.interrupt = False
+            self.assertEqual(walker.walk(Or(x, y)), Or(x, y))
+            self.assertEqual(walker.walk(f), f)
+
     def test_walker_super(self):
         from pysmt.walkers import DagWalker
 

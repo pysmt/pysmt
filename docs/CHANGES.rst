@@ -252,6 +252,11 @@ The following changes affect users upgrading from 0.10:
   Boolector. Since 0.10.0 it raised ``RecursionError``, also for
   ``(get-value ...)`` in ``python -m pysmt shell`` (#904).
 
+* ``substitute()``, ``simplify()``, the conversion to a solver and the other
+  ``DagWalker`` work again after one of their calls raised an exception or
+  was interrupted with Ctrl+C. The next call raised ``KeyError``, and later
+  calls to ``substitute()`` could use the values of the failed one (#929).
+
 * The SMT-LIB parser rejects undeclared symbols instead of reading them as
   string constants (#915).
 
