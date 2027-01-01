@@ -17,13 +17,16 @@
 #
 from __future__ import annotations
 
-from pysmt.logics import UF
+from pysmt.logics import QF_LIA, QF_NIA, UF
 from pysmt.oracles import get_logic
 from pysmt.shortcuts import (
     And,
+    Div,
+    Equals,
     ForAll,
     Function,
     Implies,
+    Int,
     Not,
     Symbol,
     get_env,
@@ -53,6 +56,12 @@ class TestOracles(TestCase):
         x = Symbol("x")
         p = Symbol("p", FunctionType(BOOL, [BOOL]))
         self.assertEqual(get_logic(ForAll([x], Function(p, [x]))), UF)
+
+    def test_get_logic_div(self):
+        a, b = Symbol("a", INT), Symbol("b", INT)
+        self.assertEqual(get_logic(Div(a, Int(2))), QF_LIA)
+        self.assertEqual(get_logic(Equals(Div(a, Int(2)), Int(3))), QF_LIA)
+        self.assertEqual(get_logic(Div(a, b)), QF_NIA)
 
     def test_get_free_vars(self):
         x, y = Symbol("x"), Symbol("y")

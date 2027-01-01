@@ -526,6 +526,14 @@ class YicesConverter(Converter, DagWalker):
             self._check_term_result(res)
         return res
 
+    def walk_div(self, formula: FNode, args: Sequence[int], **kwargs) -> int:
+        if self._get_type(formula).is_int_type():
+            res = yices_api.yices_idiv(args[0], args[1])
+        else:
+            res = yices_api.yices_division(args[0], args[1])
+        self._check_term_result(res)
+        return res
+
     def walk_toreal(self, formula: FNode, args, **kwargs):
         return args[0]
 
