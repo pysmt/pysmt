@@ -21,7 +21,7 @@ import pytest
 
 from pysmt.environment import get_env
 from pysmt.exceptions import ConvertExpressionError, NoSolverAvailableError
-from pysmt.logics import QF_BOOL
+from pysmt.logics import BOOL, QF_BOOL
 from pysmt.shortcuts import (
     FALSE,
     TRUE,
@@ -118,7 +118,10 @@ class TestSimplify(TestCase):
         for f, _, _, logic in get_example_formulae():
             if not logic.theory.linear:
                 continue
-            if logic != QF_BOOL:
+            if logic <= BOOL:
+                # The errors for other formulae must not have an effect here
+                self.assertValid(Iff(s.simplify(f), f), solver_name="z3")
+            else:
                 with self.assertRaises(ConvertExpressionError):
                     s.simplify(f)
 

@@ -118,11 +118,14 @@ class DagWalker(Walker, Generic[R]):
         if formula in self.memoization:
             return self.memoization[formula]
 
-        res = self.iter_walk(formula, **kwargs)
-
-        if self.invalidate_memoization:
-            self.memoization.clear()
-        return res
+        try:
+            return self.iter_walk(formula, **kwargs)
+        finally:
+            # After an exception, the next walk must not find the nodes and
+            # the results of this one
+            self.stack.clear()
+            if self.invalidate_memoization:
+                self.memoization.clear()
 
     def _get_key(self, formula: FNode, **kwargs: Any) -> FNode:
         if not kwargs:
