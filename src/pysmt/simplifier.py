@@ -205,14 +205,43 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         sl = args[0]
         sr = args[1]
 
-        if sl.is_constant() and sr.is_constant():
-            l = sl.constant_value()
-            r = sr.constant_value()
-            return self.manager.Bool(l == r)
-        elif sl == sr:
+        if sl == sr:
             return self.manager.TRUE()
+        if sl.is_constant() and sr.is_constant():
+            res = self._equal_constants(sl, sr)
+            if res is not None:
+                return self.manager.Bool(res)
+        return self.manager.Equals(sl, sr)
+
+    def _equal_constants(self, l: FNode, r: FNode) -> bool | None:
+        """Whether two constants are equal, or None if it is not known."""
+        if l == r:
+            return True
+        if not l.is_array_value():
+            return l.constant_value() == r.constant_value()
+
+        indexes = set(l.array_value_assigned_values_map())
+        indexes.update(r.array_value_assigned_values_map())
+        if any(i.is_array_value() for i in indexes):
+            # Different nodes can be the same index
+            return None
+        pairs = [(l.array_value_get(i), r.array_value_get(i)) for i in indexes]
+
+        # The default values matter if there are other indexes
+        idx_type = l.array_value_index_type()
+        if idx_type.is_bool_type():
+            size = 2
+        elif idx_type.is_bv_type():
+            size = 2 ** cast("types._BVType", idx_type).width
         else:
-            return self.manager.Equals(sl, sr)
+            size = len(indexes) + 1
+        if len(indexes) < size:
+            pairs.append((l.array_value_default(), r.array_value_default()))
+
+        results = [self._equal_constants(x, y) for x, y in pairs]
+        if False in results:
+            return False
+        return None if None in results else True
 
     def walk_ite(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
         assert len(args) == 3

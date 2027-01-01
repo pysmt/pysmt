@@ -233,6 +233,10 @@ The following changes affect users upgrading from 0.10:
   with ``x`` in ``Exists x. x != y`` used to give ``Exists x. x != x``
   (#774).
 
+* ``simplify()`` compares the values of constant arrays. Every equality
+  between two different ones with the same type became ``TRUE``, also in
+  ``Model.satisfies()`` (#927).
+
 * The SMT-LIB logics ``BV``, ``UF``, ``UFBV`` and ``QF_LIRA`` are in
   ``pysmt.logics.LOGICS`` and ``SMTLIB2_LOGICS``, so ``get_logic()``,
   ``get_logic_by_name()``, ``Solver(logic=...)``, ``Portfolio`` and the
