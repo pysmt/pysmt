@@ -50,6 +50,7 @@ from pysmt.constants import (
     is_python_string,
     pysmt_fraction_from_rational,
     pysmt_integer_from_integer,
+    rational_power,
 )
 from pysmt.exceptions import (
     PysmtEmptySymbolNameError,
@@ -276,11 +277,10 @@ class FormulaManager:
         if not exponent.is_constant():
             raise PysmtValueError("The exponent of POW must be a constant.", exponent)
 
-        if base.is_constant():
-            val = cast("int | fractions.Fraction", base.constant_value()) ** cast(
-                "int | fractions.Fraction", exponent.constant_value()
-            )
-            return self.Real(val)
+        if base.is_int_constant() or base.is_real_constant():
+            val = rational_power(base.constant_value(), exponent.constant_value())
+            if val is not None:
+                return self.Real(val)
         return self.create_node(node_type=op.POW, args=(base, exponent))
 
     def Div(self, left: FNode, right: FNode) -> FNode:

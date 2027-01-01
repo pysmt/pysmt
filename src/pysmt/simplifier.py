@@ -410,16 +410,6 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         return self.manager.Times(new_args)
 
     def walk_pow(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:
-        if args[0].is_real_constant():
-            l: int | Fraction = cast("Fraction", args[0].constant_value())
-            r: int | Fraction = cast("int | Fraction", args[1].constant_value())
-            return self.manager.Real(l**r)
-
-        if args[0].is_int_constant():
-            l = cast("int", args[0].constant_value())
-            r = cast("int", args[1].constant_value())
-            return self.manager.Int(l**r)
-
         if args[0].is_algebraic_constant():
             from pysmt.constants import Numeral
 
@@ -427,6 +417,7 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
             r = cast("Numeral", args[1].constant_value())
             return self.manager._Algebraic(Numeral(l**r))
 
+        # Pow computes the powers of the other constants
         return self.manager.Pow(args[0], args[1])
 
     def walk_minus(self, formula: FNode, args: Sequence[FNode], **kwargs) -> FNode:

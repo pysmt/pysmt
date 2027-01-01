@@ -125,6 +125,44 @@ def is_python_rational(var: Any) -> bool:
     )
 
 
+def rational_power(base: Any, exponent: Any) -> Any | None:
+    """Return base ** exponent, or None if it is not defined or not rational.
+
+    Python computes some of these powers with floats: 3 ** -1 and
+    Fraction(64) ** Fraction(1, 3) are only approximations.
+    """
+    base, exponent = Fraction(base), Fraction(exponent)
+    num, den = int(exponent.numerator), int(exponent.denominator)
+    if base == 0 and num < 0:
+        return None
+    if den != 1:
+        if base < 0:
+            return None
+        root_num = _integer_root(int(base.numerator), den)
+        root_den = _integer_root(int(base.denominator), den)
+        if root_num is None or root_den is None:
+            return None
+        base = Fraction(root_num, root_den)
+    return base**num
+
+
+def _integer_root(value: int, n: int) -> int | None:
+    """Return the n-th root of value >= 0, or None if it is not an integer."""
+    if value < 2:
+        return value
+    if n >= value.bit_length():
+        # The root is between 1 and 2
+        return None
+    low, high = 2, 1 << (value.bit_length() // n + 1)
+    while low < high:
+        mid = (low + high) // 2
+        if mid**n < value:
+            low = mid + 1
+        else:
+            high = mid
+    return low if low**n == value else None
+
+
 def is_python_boolean(var: Any) -> bool:
     """Tests whether var is a Boolean."""
     return var is True or var is False
