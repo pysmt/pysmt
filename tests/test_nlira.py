@@ -27,12 +27,17 @@ from pysmt.exceptions import (
 from pysmt.logics import QF_NIA, QF_NRA
 from pysmt.oracles import get_logic
 from pysmt.shortcuts import (
+    GT,
+    LT,
+    TRUE,
     And,
     Div,
     Equals,
     FreshSymbol,
     Int,
+    Minus,
     Not,
+    Plus,
     Pow,
     Real,
     Solver,
@@ -77,6 +82,47 @@ class TestNonLinear(TestCase):
             # the precision (default is 10 digits)
             err = abs(x_approx_val - approx)
             self.assertTrue(err < 0.00000000001, err)
+
+    @skipIfSolverNotAvailable("z3")
+    def test_simplify_irrational(self):
+        x, y = Symbol("x", REAL), Symbol("y", REAL)
+        with Solver(name="z3") as solver:
+            solver.add_assertion(And(GT(x, Real(0)), GT(y, Real(0))))
+            solver.add_assertion(Equals(Times(x, x), Real(2)))
+            solver.add_assertion(Equals(Times(y, y), Real(3)))
+            self.assertTrue(solver.solve())
+            values = {v: solver.get_value(v) for v in (x, y)}
+        self.assertTrue(all(v.is_algebraic_constant() for v in values.values()))
+
+        for f, approx in (
+            (Plus(x, Real(1)), 2.414213562373),
+            (Plus(x, y), 3.146264369941),
+            (Minus(x, Real(1)), 0.414213562373),
+            (Minus(Real(1), x), -0.414213562373),
+            (Times(x, Real(3)), 4.242640687119),
+            (Div(x, Real(3)), 0.471404520791),
+            (Div(Real(3), x), 2.121320343559),
+            (Div(x, y), 0.816496580927),
+            (Pow(Plus(x, Real(1)), Real(3)), 14.071067811865),
+            (Pow(Plus(x, Real(1)), Real(-1)), 0.414213562373),
+        ):
+            res = f.substitute(values).simplify()
+            self.assertTrue(res.is_algebraic_constant(), f)
+            self.assertAlmostEqual(float(res.algebraic_approx_value(15)), approx)
+            # Comparisons use the exact value
+            low, high = Real(approx - 1e-9), Real(approx + 1e-9)
+            g = And(LT(low, f), LT(f, high), Not(Equals(f, low)))
+            self.assertEqual(g.substitute(values).simplify(), TRUE())
+
+        for f, expected in (
+            (Times(x, x), Real(2)),
+            (Minus(x, x), Real(0)),
+            (Plus(x, Times(x, Real(-1))), Real(0)),
+            (Div(Times(x, Real(3)), x), Real(3)),
+            (Times(Plus(x, Real(1)), Minus(x, Real(1))), Real(1)),
+            (Pow(Plus(x, Real(0)), Real(-2)), Real(Fraction(1, 2))),
+        ):
+            self.assertEqual(f.substitute(values).simplify(), expected, f)
 
     def test_oracle(self):
         x = FreshSymbol(REAL)

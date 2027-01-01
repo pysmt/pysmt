@@ -423,9 +423,13 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         if args[0].is_algebraic_constant():
             from pysmt.constants import Numeral
 
-            l = cast("Numeral", args[0].constant_value())
-            r = cast("Numeral", args[1].constant_value())
-            return self.manager._Algebraic(Numeral(l**r))
+            base = cast("Numeral", args[0].constant_value())
+            exponent = cast("int | Fraction", args[1].constant_value())
+            if exponent.denominator == 1:
+                power = base ** abs(int(exponent))
+                return self.manager._Algebraic(
+                    Numeral(power if exponent > 0 else 1 / power)
+                )
 
         return self.manager.Pow(args[0], args[1])
 
@@ -445,7 +449,8 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
             r = cast("int", sr.constant_value())
             return self.manager.Int(l - r)
 
-        if sl.is_algebraic_constant() and sr.is_algebraic_constant():
+        if sl.is_constant() and sr.is_constant():
+            # At least one of them is irrational
             from pysmt.constants import Numeral
 
             l = cast("int | Fraction", sl.constant_value())
@@ -1089,7 +1094,11 @@ class Simplifier(pysmt.walkers.DagWalker[FNode]):
         if sl.is_constant() and sr.is_constant() and not sr.is_zero():
             l = cast("int | Fraction", sl.constant_value())
             r = cast("int | Fraction", sr.constant_value())
-            if sl.is_real_constant():
+            if sl.is_algebraic_constant() or sr.is_algebraic_constant():
+                from pysmt.constants import Numeral
+
+                return self.manager._Algebraic(Numeral(l / r))
+            elif sl.is_real_constant():
                 return self.manager.Real(l / r)
             else:
                 assert sl.is_int_constant()
