@@ -187,6 +187,10 @@ The following changes affect users upgrading from 0.10:
 
 **Bugfix**:
 
+* Yices converts ``Div`` terms, and the logic inferred for integer division
+  by a constant is ``QF_LIA`` instead of ``QF_IDL``, which does not include
+  division (#741).
+
 * cvc5: conversions of terms over custom sorts use the same cvc5 uninterpreted
   sort for each custom type instead of creating a new one on every conversion,
   which made function applications over custom sorts fail (#917).

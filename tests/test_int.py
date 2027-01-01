@@ -23,17 +23,24 @@ from pysmt.shortcuts import (
     GT,
     LT,
     And,
+    Div,
     Equals,
     Iff,
     Int,
     Minus,
     Plus,
     Real,
+    Solver,
     Symbol,
     ToReal,
 )
 from pysmt.typing import INT, REAL
-from tests import TestCase, main, skipIfNoSolverForLogic
+from tests import (
+    TestCase,
+    main,
+    skipIfNoSolverForLogic,
+    skipIfSolverNotAvailable,
+)
 
 
 class TestLIA(TestCase):
@@ -48,6 +55,15 @@ class TestLIA(TestCase):
         self.assertValid(
             Iff(f, g), "Formulae were expected to be equivalent", logic=QF_LIA
         )
+
+    @skipIfSolverNotAvailable("yices")
+    def test_yices_div(self):
+        a = Symbol("a", INT)
+        f = And(GT(a, Int(6)), Equals(Div(a, Int(2)), Int(3)))
+        with Solver(name="yices") as solver:
+            solver.add_assertion(f)
+            self.assertTrue(solver.solve())
+            self.assertEqual(solver.get_value(a), Int(7))
 
     @skipIfNoSolverForLogic(QF_LIA)
     def test_lira(self):
