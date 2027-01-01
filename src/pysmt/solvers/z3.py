@@ -397,6 +397,8 @@ class Z3Converter(Converter, DagWalker):
             z3.Z3_OP_MUL: lambda args, expr: self.mgr.Times(args),
             z3.Z3_OP_ADD: lambda args, expr: self.mgr.Plus(args),
             z3.Z3_OP_DIV: lambda args, expr: self.mgr.Div(args[0], args[1]),
+            z3.Z3_OP_IDIV: lambda args, expr: self.mgr.Div(args[0], args[1]),
+            z3.Z3_OP_MOD: self._back_z3_mod,
             z3.Z3_OP_IFF: lambda args, expr: self.mgr.Iff(args[0], args[1]),
             z3.Z3_OP_XOR: lambda args, expr: self.mgr.Xor(args[0], args[1]),
             z3.Z3_OP_FALSE: lambda args, expr: self.mgr.FALSE(),
@@ -689,6 +691,17 @@ class Z3Converter(Converter, DagWalker):
         if self._get_type(args[0]).is_bool_type():
             return self.mgr.Iff(args[0], args[1])
         return self.mgr.Equals(args[0], args[1])
+
+    def _back_z3_mod(self, args, expr):
+        # pySMT has no modulus: x mod y is x - y * (x div y)
+        x, y = args
+        if not y.is_constant() or y.is_zero():
+            raise ConvertExpressionError(
+                message="The modulus is supported only for a constant divisor "
+                f"other than 0: {expr!s}",
+                expression=expr,
+            )
+        return self.mgr.Minus(x, self.mgr.Times(y, self.mgr.Div(x, y)))
 
     def _back_z3_uminus(self, args, expr):
         tp = self._get_type(args[0])

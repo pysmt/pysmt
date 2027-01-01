@@ -23,13 +23,15 @@ from pysmt.exceptions import (
     PysmtValueError,
     SolverReturnedUnknownResultError,
 )
-from pysmt.logics import LIA, LRA, UFLIRA
+from pysmt.logics import LIA, LRA, QF_LIA, UFLIRA
+from pysmt.oracles import get_logic
 from pysmt.shortcuts import (
     GE,
     LE,
     LT,
     TRUE,
     And,
+    Div,
     Equals,
     Exists,
     ForAll,
@@ -38,6 +40,7 @@ from pysmt.shortcuts import (
     Int,
     Minus,
     Not,
+    Or,
     Plus,
     QuantifierEliminator,
     Real,
@@ -110,7 +113,6 @@ class TestQE(TestCase):
         self._alternation_int_example(qe)
         self._std_examples(qe, LRA)
         self._std_examples(qe, LIA)
-        self._modular_congruence(qe)
 
         # Additional test for raising error on back conversion of
         # quantified formulae
@@ -163,6 +165,24 @@ class TestQE(TestCase):
         f = ForAll([p], Exists([q], Equals(ToReal(p), Plus(ToReal(q), ToReal(Int(1))))))
         with self.assertRaises(PysmtValueError):
             qe.eliminate_quantifiers(f).simplify()
+
+    @skipIfQENotAvailable("z3")
+    def test_qe_z3_division(self):
+        qe = QuantifierEliminator(name="z3")
+        x, y, z = (Symbol(n, INT) for n in "xyz")
+        for f in (
+            # Even numbers, multiples of 3 with the next number
+            Exists([x], Equals(y, Times(x, Int(2)))),
+            Exists(
+                [x], And(LE(Times(x, Int(3)), y), LE(y, Plus(Times(x, Int(3)), Int(1))))
+            ),
+            ForAll([x], Or(LT(Times(x, Int(2)), y), LT(z, Times(x, Int(2))))),
+            Exists([x], And(Equals(Div(y, Int(3)), x), LE(z, x))),
+            Exists([x], And(Equals(Div(y, Int(-3)), x), LE(z, x))),
+        ):
+            res = qe.eliminate_quantifiers(f)
+            self.assertTrue(get_logic(res) <= QF_LIA, res)
+            self.assertValid(Iff(f, res), solver_name="z3")
 
     def _modular_congruence(self, qe):
         p, q = (Symbol(n, INT) for n in "pq")

@@ -198,6 +198,11 @@ The following changes affect users upgrading from 0.10:
   constant arrays. It slowed down every other logic (a QF_LRA benchmark
   went from 2 s to 22 s with cvc5 1.3.3) and made cvc5 1.4 hang (#880).
 
+* Z3: integer divisions, and the modulus by a constant, are converted back
+  to pySMT, where ``x mod c`` becomes ``x - c * (x div c)``. The quantifier
+  elimination raised ``ConvertExpressionError`` for LIA formulae such as
+  ``Exists x. y = 2 * x`` (#931).
+
 * ``examples/parallel.py`` and ``examples/portfolio.py`` start their
   worker processes only when run as scripts. Python 3.14 starts the
   workers with ``forkserver`` on Linux, which re-imports the example,

@@ -233,16 +233,16 @@ class TestRegressions(TestCase):
         x = Symbol("x", INT)
         y = Symbol("y", INT)
         f = Exists([x], Equals(y, Times(x, Int(2))))
-        with self.assertRaises(ConvertExpressionError):
-            qelim(f)
-
         try:
-            qelim(f)
+            res = qelim(f)
         except ConvertExpressionError as ex:
             # The modulus operator must be there
-            self.assertTrue(
-                "%2" in str(ex.expression) or "int_mod_congr" in str(ex.expression)
-            )
+            self.assertIn("int_mod_congr", str(ex.expression))
+        else:
+            # Z3: the modulus becomes a division
+            for i in range(-3, 4):
+                even = res.substitute({y: Int(i)}).simplify()
+                self.assertEqual(even, Bool(i % 2 == 0))
 
     @skipIfSolverNotAvailable("msat")
     def test_msat_partial_model(self):
