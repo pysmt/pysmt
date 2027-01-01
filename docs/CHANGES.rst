@@ -223,6 +223,12 @@ The following changes affect users upgrading from 0.10:
   used floats, which gave wrong results above 2**53 and raised
   ``OverflowError`` for very large numerators (#911).
 
+* ``Pow()`` and ``simplify()`` compute powers of constants exactly and as
+  Reals. Negative powers of integers and roots used floats, so
+  ``3 ^ -1 * 3 = 1`` became ``FALSE``. Powers without a rational value,
+  such as ``2 ^ 1/2`` or ``0 ^ -1``, are not simplified; the latter raised
+  ``ZeroDivisionError`` (#928).
+
 * ``simplify()`` follows SMT-LIB for string constants with a negative
   index in ``str.at``, ``str.substr`` and ``str.indexof``, which was
   counted from the end of the string as in Python, and for signs, spaces

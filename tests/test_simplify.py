@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import pytest
 
+import pysmt.operators as op
+from pysmt.constants import Fraction
 from pysmt.environment import get_env
 from pysmt.exceptions import ConvertExpressionError, NoSolverAvailableError
 from pysmt.logics import QF_BOOL
@@ -31,9 +33,11 @@ from pysmt.shortcuts import (
     Equals,
     Iff,
     Int,
+    Minus,
     Not,
     Or,
     Plus,
+    Pow,
     Real,
     Store,
     StrCharAt,
@@ -91,6 +95,48 @@ class TestSimplify(TestCase):
         a1 = Array(INT, Int(0), {Int(12): Int(10)})
         a2 = Store(Array(INT, Int(0)), Int(12), Int(10))
         self.assertEqual(a1, a2.simplify())
+
+    def test_pow(self):
+        for base, exp, expected in (
+            (Int(2), Int(3), Fraction(8)),
+            (Int(3), Int(-1), Fraction(1, 3)),
+            (Int(-2), Int(-3), Fraction(-1, 8)),
+            (Int(10), Int(30), Fraction(10**30)),
+            (Int(0), Int(0), Fraction(1)),
+            (Real(Fraction(2, 3)), Real(-2), Fraction(9, 4)),
+            (Real(Fraction(8, 27)), Real(Fraction(2, 3)), Fraction(4, 9)),
+            (Real(Fraction(1, 4)), Real(Fraction(-1, 2)), Fraction(2)),
+            (Real(7**90), Real(Fraction(1, 3)), Fraction(7**30)),
+        ):
+            res = Real(expected)
+            self.assertEqual(Pow(base, exp), res)
+            # The base becomes a constant only when simplifying
+            x = Symbol(f"x_{base.get_type()}", base.get_type())
+            f = Pow(x, exp).substitute({x: base})
+            self.assertEqual(f.simplify(), res)
+            f = Pow(Plus(base, x), exp).substitute({x: Minus(x, x)})
+            self.assertEqual(f.simplify(), res)
+            self.assertEqual(f.simplify().get_type(), f.get_type())
+
+    def test_pow_without_rational_value(self):
+        for base, exp in (
+            (Real(2), Real(Fraction(1, 2))),
+            (Real(Fraction(4, 3)), Real(Fraction(1, 2))),
+            (Real(-8), Real(Fraction(1, 3))),
+            (Real(0), Real(-1)),
+            (Real(2), Real(Fraction(1, 10**6))),
+        ):
+            f = Pow(base, exp)
+            self.assertEqual(f.node_type(), op.POW)
+            self.assertEqual(f.simplify(), f)
+
+        x = Symbol("x", INT)
+        f = Pow(x, Int(-1)).substitute({x: Int(0)})
+        self.assertEqual(f.simplify().node_type(), op.POW)
+
+        # It is not TRUE or FALSE
+        root = Pow(Real(2), Real(Fraction(1, 2)))
+        self.assertFalse(Equals(Times(root, root), Real(2)).simplify().is_constant())
 
     @skipIfSolverNotAvailable("bdd")
     def test_bdd_simplify(self):
