@@ -1176,7 +1176,9 @@ class FormulaManager:
         )
 
     def _Algebraic(self, val: Numeral) -> FNode:
-        """Returns the algebraic number val."""
+        """Returns the algebraic number val, as a Real if it is rational."""
+        if val.is_rational():
+            return self.Real(val.as_fraction())
         return self.create_node(node_type=op.ALGEBRAIC_CONSTANT, args=(), payload=val)
 
     #

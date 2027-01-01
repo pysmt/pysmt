@@ -193,13 +193,17 @@ _NumeralBase: Any = z3.z3num.Numeral if USE_Z3 else object
 class Numeral(_NumeralBase):
     """Represents a Number (Algebraic)"""
 
-    if not USE_Z3:
-
-        def __init__(self, obj: Any):
+    def __init__(self, num: Any, ctx: Any = None):
+        if not USE_Z3:
             raise NotImplementedError(
                 "Z3 is not installed. "
                 "We currently do not support stand-alone algebraic numbers."
             )
+        if isinstance(num, z3.z3num.Numeral):
+            # z3 would convert it to a string, where irrational numbers are
+            # approximated (1.4142135623?) and cannot be parsed
+            num, ctx = num.ast, num.ctx
+        super().__init__(num, ctx)
 
     def __hash__(self) -> int:
         return hash(self.sexpr())

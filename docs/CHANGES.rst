@@ -219,6 +219,11 @@ The following changes affect users upgrading from 0.10:
   of a clause are ``FALSE``. The clause used to be dropped, so ``cnf()``
   could turn an unsatisfiable formula into a satisfiable one (#910).
 
+* ``simplify()`` computes with irrational values, such as the ones in the
+  models of Z3. With the square root of 2 as ``x``, ``x + 1`` raised
+  ``Z3Exception`` and ``1 / x`` raised ``TypeError``. Rational results
+  are Real constants (#930).
+
 * ``simplify()`` computes the division of integer constants exactly. It
   used floats, which gave wrong results above 2**53 and raised
   ``OverflowError`` for very large numerators (#911).
