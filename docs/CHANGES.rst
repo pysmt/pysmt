@@ -248,6 +248,10 @@ The following changes affect users upgrading from 0.10:
   formula with only uninterpreted functions is ``UF`` (it was ``UFBV``),
   and ``Solver(logic="UF")`` uses ``UF`` (it used ``AUFLIA``) (#811).
 
+* ``QF_UFNIA`` and ``QF_UFNRA`` are in ``PYSMT_LOGICS``, so formulae that
+  combine nonlinear integer or real arithmetic with uninterpreted functions
+  no longer raise ``NoLogicAvailableError`` (#824).
+
 * ``Solver.get_values()`` works again for Z3, MathSAT, cvc5, Yices and
   Boolector. Since 0.10.0 it raised ``RecursionError``, also for
   ``(get-value ...)`` in ``python -m pysmt shell`` (#904).

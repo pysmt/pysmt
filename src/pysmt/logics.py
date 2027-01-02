@@ -781,6 +781,8 @@ PYSMT_LOGICS = frozenset(
         QF_NRA,
         QF_NIA,
         QF_NIRA,
+        QF_UFNRA,
+        QF_UFNIA,
         UFBV,
         BV,
         UF,
