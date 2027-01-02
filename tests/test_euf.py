@@ -18,7 +18,8 @@
 from __future__ import annotations
 
 from pysmt.exceptions import PysmtModeError, PysmtValueError
-from pysmt.logics import UFLIRA, UFLRA
+from pysmt.logics import QF_UFNIA, QF_UFNRA, UFLIRA, UFLRA
+from pysmt.oracles import get_logic
 from pysmt.shortcuts import *
 from pysmt.typing import BV16, INT, REAL, FunctionType
 from tests import TestCase, main, skipIfNoSolverForLogic
@@ -85,6 +86,31 @@ class TestEUF(TestCase):
         check = Implies(axiom, And(test1, test2))
 
         self.assertValid(check, logic=UFLRA, msg="Formula was expected to be valid")
+
+    def test_nonlinear_euf(self):
+        for logic, type_, const in ((QF_UFNIA, INT, Int), (QF_UFNRA, REAL, Real)):
+            f = Symbol(f"f_{type_}", FunctionType(type_, [type_]))
+            x = Symbol(f"x_{type_}", type_)
+            y = Symbol(f"y_{type_}", type_)
+
+            # x = 2 & x * y = 6 & f(y) = x
+            check = And(
+                Equals(x, const(2)),
+                Equals(Times(x, y), const(6)),
+                Equals(Function(f, [y]), x),
+            )
+            self.assertEqual(get_logic(check), logic)
+
+            for sname in get_env().factory.all_solvers(logic=logic):
+                with self.subTest(logic=logic, solver=sname):
+                    # The logic is detected from the formula
+                    self.assertTrue(is_sat(check, solver_name=sname))
+                    with Solver(name=sname, logic=logic) as s:
+                        s.add_assertion(check)
+                        self.assertTrue(s.solve())
+                        self.assertEqual(s.get_value(y), const(3))
+                        s.add_assertion(Not(Equals(Function(f, [const(3)]), const(2))))
+                        self.assertFalse(s.solve())
 
     def test_simplify(self):
         ftype1 = FunctionType(REAL, [REAL, REAL])
